@@ -11,8 +11,11 @@
 #SBATCH -c 1
 #SBATCH --mem 16G
 #SBATCH --export=ALL
+# NOTE: absolute, user-specific path. Logs go to NFS, not the repository, so that a failed ResearchDrive
+# mount cannot stop the job at startup. Point it at your own existing directory (or pass sbatch -o).
 #SBATCH -o /home/j/jpryan7/slurm_logs/%x-%j.out
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-.}"
+# NOTE: absolute, user-specific path to the directory that holds `uv`; change it to your own.
 export PATH="/home/j/jpryan7/.local/bin:$PATH"
 exec uv run --project data/spatial python data/spatial/nlsy_fertility.py "$@"

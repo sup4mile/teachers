@@ -1,0 +1,142 @@
+# housing_ek_targets.toml -- inputs for the Eckert-Kleineberg-style housing sector (julia/spatial_model/calibration/spatial_housing_plan.md, step 3).
+# Generated 2026-12-10T23:51:13 by data/spatial/housing_ek.py; see housing_ek.md for definitions, sources and caveats.
+# value / se: estimate and whole-CZ bootstrap SE (B = 1999, seed 20260929) or CE sampling SE (upper bound);
+# lo / hi: range for sensitivity runs. Log gaps: suburb (NCES locale 21-23) minus city (11-13) within CZs,
+# CZ weights = partitioned pupils (188 CZs). Shares: (shelter + utilities) / expenditures, ratio of aggregates.
+
+[meta]
+generated = "2026-12-10T23:51:13"
+script = "data/spatial/housing_ek.py"
+year = 2018
+B = 1999
+seed = 20260929
+n_cz = 188
+
+[rent_gap]
+value = 0.037444012291966956
+se = 0.01410309507550945
+lo = 0.00566780720789235
+hi = 0.061897166611655896
+ci95_lo = 0.00566780720789235
+ci95_hi = 0.06044603278187356
+n_cz = 188
+use = "benchmark log(R_suburb / R_city): price per unit of housing services, renters"
+definition = "ACS 2014-18 school districts, renters paying cash rent: gross-rent gap within bedroom cells (B25031 district medians, CZ-pooled bedroom weights) minus pooled slopes x gap in the renter stock's units-in-structure and year-built shares (CZ x bedroom fixed effects)"
+variants_min = 0.01866405100142458
+variants_max = 0.061897166611655896
+note = "lo / hi = 95% bootstrap interval, covering every other adjustment and Albouy-Lue; within bedroom cells the gap rises with unit size, so the lower half of the range is the more likely constant-quality value"
+
+[rent_gap.unadjusted]
+value = 0.05941315012953885
+se = 0.012538825291526324
+label = "renters' log median gross rent, cash-renter-weighted district medians"
+
+[rent_gap.variants.rent_joint]
+value = 0.030402944551903115
+se = 0.012163247158161338
+label = "renters, district medians: bedrooms + units in structure + year built"
+
+[rent_gap.variants.rent_joint_rooms]
+value = 0.024333799590396447
+se = 0.011853097816402213
+label = "renters, district medians: bedrooms + units in structure + year built + mean rooms"
+
+[rent_gap.variants.rent_cellyb_joint]
+value = 0.059261392915618716
+se = 0.012207660240019751
+label = "renters, year-built cells (B25111) + bedrooms + units in structure"
+
+[rent_gap.variants.own_joint]
+value = 0.09270500651209455
+se = 0.028639993854945065
+label = "owners (value), district medians: bedrooms + units in structure + year built"
+
+[rent_gap.variants.own_cellyb_joint]
+value = 0.04258839070725244
+se = 0.03280293800538288
+label = "owners (value), year-built cells (B25107) + bedrooms + units in structure"
+
+[rent_gap.variants.cells_bed_median]
+value = 0.03100004313694591
+se = 0.013803074456901774
+label = "bedrooms (B25031 district medians, B25068 cash renters)"
+
+[rent_gap.variants.cells_yb_median]
+value = 0.036496066218496694
+se = 0.010979415721952003
+label = "year built (B25111 district medians)"
+
+[rent_gap.variants.cells_yb_mean]
+value = 0.01866405100142458
+se = 0.012251478118709153
+label = "year built (B25112 aggregate rent / B25036 cash renters)"
+
+[rent_gap.variants.cells_str_mean]
+value = 0.061897166611655896
+se = 0.018861424846237842
+label = "units in structure (B25066 aggregate rent / B25032 cash renters)"
+
+[rent_gap.literature.albouy_lue]
+value = 0.023
+central_city = 0.048
+suburban = 0.071
+source = "D. Albouy and B. Lue, 'Driving to Opportunity: Local Wages, Commuting, and Sub-Metropolitan Quality of Life', draft of August 8, 2011 (AEA 2014 meetings, https://www.aeaweb.org/conference/2014/retrieve.php?pdfid=803), Table 1 Panel A col. 2 'housing-cost index' (2000 Census, 2,071 PUMAs; text p. 10-11: 'the housing-cost index is 2 log points higher in suburban areas than in central cities'); published as Journal of Urban Economics 89 (2015) 74-92 (NBER w19922); the project's literature memo reads 0.060 / 0.083 from the w19922 Table 1, the same +0.023."
+
+[housing_share]
+value = 0.2580033973605122
+se = 0.004368159459014605
+label = "all consumer units (Table 2010 'All consumer units')"
+source = "BLS CE 2018"
+
+[housing_share_by_type.less_than_ba]
+value = 0.27392153381856915
+se = 0.004741354253968521
+label = "highest education of any member below a bachelor's (Table 2010)"
+source = "BLS CE 2018"
+
+[housing_share_by_type.ba_plus]
+value = 0.24729318994665722
+se = 0.005038197088691453
+label = "highest education of any member a bachelor's or more (Table 2010)"
+source = "BLS CE 2018"
+
+[housing_share_by_type.parents]
+value = 0.24883901432119385
+se = 0.005531321589684986
+label = "married couples with oldest child under 18 and one-parent CUs (Table 1502)"
+source = "BLS CE 2018"
+
+[housing_share_by_type.non_parents]
+value = 0.2610092567910984
+se = 0.003675988980170189
+label = "all other CUs (Table 1502)"
+source = "BLS CE 2018"
+
+[housing_share_by_type.couples_parents]
+value = 0.240933058665142
+se = 0.005916442309733911
+label = "married couples with oldest child under 18 (Table 1502)"
+source = "BLS CE 2018"
+
+[housing_share_by_type.couples_non_parents]
+value = 0.23255649335760742
+se = 0.005191293402268282
+label = "married couples only, or with oldest child 18 or older (Table 1502)"
+source = "BLS CE 2018"
+
+[housing_share_validation.type_of_area]
+central_city = 0.27481964363320294
+other_urban = 0.25563703024747936
+rural = 0.1930704167940487
+renters = 0.3286590510066808
+homeowners = 0.23292806199809063
+source = "BLS CE 2018 Table 1702 (CE urban classification)"
+
+[housing_share_reference.eckert_kleineberg]
+non_college_non_parent = 0.34
+non_college_parent = 0.38
+college_non_parent = 0.33
+college_parent = 0.36
+definition = "CE 2010 interview microdata (fmli111x): shelter (sheltcq) over total expenditure (totexpcq), average of household shares by education and presence of children, family types 1-4 with weekly income >= $150; shelter only, no utilities; a mean of ratios"
+source = "F. Eckert and T. Kleineberg, 'The Geography of Opportunity: Education, Work, and Intergenerational Mobility Across US Counties', version of April 2024 (https://fpeckert.me/papers/ek_2024.pdf): eq. (3) p. 8; Table 1 Panel A.1 p. 21; Online Appendix p. OA-3"
+

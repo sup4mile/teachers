@@ -30,6 +30,11 @@ julia/spatial_model/figures/
 # spatial calibration runs use a selective allowlist in
 # julia/spatial_model/calibration/runs/.gitignore
 
+# per-case working files: the assembled outputs and the main case lists are tracked
+julia/spatial_model/assignment/pam_full_runs/
+julia/spatial_model/housing/review/
+julia/spatial_model/calibration/slurm/cases_housing_ek_*.tsv
+
 # LaTeX build artifacts
 *.aux
 *.log

@@ -333,15 +333,29 @@ The peer specification (2026-10-25) is external too: `peer_input` (`ability` or 
 Constant class size (2026-10-26, model §3e) is external too: `ccs` (1 or 0, as `split`), and the integers `ccs_nq` and
 `ccs_draws` (the command line passes `ccs_draws=12` as 12.0: `parse_int` takes an exact integer, anything else is an
 error); `ccs_rho` passes through as a number.
+The housing sector (2026-12-10, model §7b; off at aH = hmin = 0) is external too: `aH` (the Cobb–Douglas share, or the
+marginal share with a floor) and `hmin` (the Stone–Geary floor in units of C̄ at R = 1) pass through as numbers;
+`rent_gap` g sets the benchmark rents R = (1, e^g) (city, suburb; the quality-adjusted log rent gap of
+data/spatial/estimates/settings/housing_ek.md; `rent` itself may be passed instead, not both); `rentfund` (1 or 0, as
+`split`) pays the rents back to the adults through the fund (0: absentee owners); `hdiv` is then only the start of the
+dividend D, which `solve_ge` solves. The benchmark takes the rents as given (`hsupply = rents`, the default), so the
+housing stocks are the residual (`problem_setup` refuses `hsupply = stock` in a calibration).
 """
 function external_params(; kwargs...)
     x = merge(EXTERNAL, (; occ_sample = :acs2009_13), NamedTuple(kwargs))
     haskey(x, :σw) && throw(ArgumentError("σw is not an external input: σw = ρw σν and ρw is in ϑ; use --fix ρw=… (or --free ρw)"))
     haskey(x, :jobs_city) && haskey(x, :jobs) && throw(ArgumentError("pass jobs_city or jobs, not both"))
+    haskey(x, :rent_gap) && haskey(x, :rent) && throw(ArgumentError("pass rent_gap or rent, not both"))
     occ = haskey(x, :A) && haskey(x, :τω) ? nothing : occupation_block(; x.σϵ, x.α, data = acs_data(x.occ_sample))
     A  = haskey(x, :A)  ? x.A  : occ.A
     τω = haskey(x, :τω) ? x.τω : female_wedges(occ.r, x.ωf)
-    rest = Base.structdiff(x, NamedTuple{(:θν, :s_z, :ωf, :A, :τω, :occ_sample, :jobs_city)})
+    rest = Base.structdiff(x, NamedTuple{(:θν, :s_z, :ωf, :A, :τω, :occ_sample, :jobs_city, :rent_gap)})
+    # 2026-12-10, the housing sector (model §7b): the benchmark rents from their log gap, and the fund's switch
+    if haskey(x, :rent_gap)
+        (x.rent_gap isa Real && isfinite(x.rent_gap)) || throw(ArgumentError("rent_gap must be a finite number, got $(repr(x.rent_gap))"))
+        rest = merge(rest, (; rent = [1.0, exp(Float64(x.rent_gap))]))
+    end
+    haskey(x, :rentfund) && (rest = merge(rest, (; rentfund = parse_flag(x.rentfund, "rentfund"))))
     split = haskey(x, :split) && parse_split(x.split)
     haskey(x, :split) && (rest = merge(rest, (; split)))
     haskey(x, :move_util) && (rest = merge(rest, (; move_util = parse_flag(x.move_util, "move_util"))))
@@ -836,6 +850,39 @@ function with_wtp_target(targets, consumption_month; wtp = LITERATURE.wtp, se = 
             t for t in targets]
 end
 
+"""
+The NLSY mother–child latent score correlation as a target (2026-11-18, round runs/pam-20261118): the pre-registered
+moment of the assignment's copula correlation ϱ (`--external pam=1 --free varrho`). Value and SE are `NLSY.rho_pc` and
+`NLSY.rho_pc_se` of spatial_first_stage.jl, where it is the first stage's ρz target. It is not in `default_targets()`, so
+that the target table of every other run (`moments.toml`) is unchanged: `problem_setup` appends it, inactive (a validation
+row), when PAM is on or when `--activate rho_pc` asks for it.
+"""
+const RHO_PC_TARGET = Target(:rho_pc, 0.5766299079601815, 0.014023593002952637, :ϱ,
+                             "NLSY79/CNLSY (spatial_first_stage.jl NLSY.rho_pc): latent mother–child score correlation",
+                             "two-factor ULS, mothers' AFQT and children's PIAT; SE from the first stage; model: `rho_pc` of `ability_moments` " *
+                             "(mothers' adult scores and their children's at the child grade, both with their own teacher draws)", false)
+
+"""
+The housing sector's validation rows (2026-12-10, model §7b; `housing_moment_keys` of spatial_moments.jl): the aggregate
+housing share and its terciles by pre-tax income (CE 2018, shelter + utilities over expenditures, ratios of aggregates;
+data/spatial/estimates/settings/housing_transport.md (b) and housing_ek.md (B)) and the suburb − city log gap in median
+housing spending per adult (all units, ACS 2014–18 B25104; housing_transport.md (a)). None is a target: `problem_setup`
+appends them, inactive, only with the sector on, so that the target table of every other run (`moments.toml`) is unchanged.
+"""
+const HOUSING_TARGETS = [
+    Target(:housing_share, 0.2580033973605122, 0.004368159459014605, :none,
+           "BLS CE 2018 Table 2010 (housing_ek_targets.toml [housing_share]): shelter + utilities over expenditures",
+           "ratio of aggregates; model: Σ R H / Σ Y′ over the adults (`housing_block`)", false),
+    Target(:housing_share_t1, 0.316, 0.006, :none, "BLS CE 2018 deciles (housing_transport.md (b)): bottom income tercile",
+           "ratio of aggregates within the tercile of income before taxes; model: tercile of pre-tax income (`housing_stats`)", false),
+    Target(:housing_share_t2, 0.272, 0.004, :none, "BLS CE 2018 deciles (housing_transport.md (b)): middle income tercile",
+           "as the bottom tercile", false),
+    Target(:housing_share_t3, 0.233, 0.004, :none, "BLS CE 2018 deciles (housing_transport.md (b)): top income tercile",
+           "as the bottom tercile", false),
+    Target(:housing_gap_median, 0.1137, 0.0169, :none, "ACS 2014–18 B25104 (housing_transport.md (a), housing_costs.md)",
+           "suburb − city log gap of the pooled median monthly housing cost, all units, 188 CZs; whole-CZ bootstrap SE; " *
+           "model: log gap of the median housing spending R H per adult by residence (`housing_stats`)", false)]
+
 "Active targets with a finite value and scale: the criterion's moments."
 active_targets(targets) = filter(t -> t.active && isfinite(t.value) && isfinite(t.se) && t.se > 0, targets)
 
@@ -876,10 +923,15 @@ new σν), and `ζ_BA`, the extra suburban amenity of BA holders (`Params.Bd = (
 suburb, `Params.BT = (0, b_T)` (utils, inside the workplace nest; it needs `split`). `ζ_y` (round 2026-10-15c;
 ϑ vectors saved before it have twenty-seven values) is the income-graded suburban taste, `Params.By = (0, ζ_y)`, utils
 per log point of the node's predicted pre-tax income relative to the frozen reference `lyref` (`income_taste`).
+`ϱ` (2026-11-18, round runs/pam-20261118; ϑ vectors saved before it have twenty-eight values) is the copula correlation
+of assortative teacher assignment within a location (PAM, ../assignment/pam_core.jl: a student's rank in z and her
+teacher's rank in ln h_eff among the students and teachers of her school location; 0 random assignment, 1 PAM). It is not
+a `Params` field: `solve_theta` hands it to `solve_ge_pam` when the model has PAM on (`--external pam=1`, `SpatialModel`'s
+`pam`); without PAM it must stay 0 (`problem_setup`).
 """
 const THETA_NAMES = (:logκ̃, :δκ, :ΔB, :β, :λ, :r_m, :ωf, :γ, :r_p, :ζ, :c_T, :c_Tz,
                      :ρw, :ρ_c, :c_C, :c_Cz, :ρ_T0, :ϑ_s, :s_z, :σ_ϵ, :dlogφ, :c_T0, :ψ_a,
-                     :κ_c, :θ_ν, :ζ_BA, :b_T, :ζ_y)
+                     :κ_c, :θ_ν, :ζ_BA, :b_T, :ζ_y, :ϱ)
 
 """
 The names under which an external input also reads as an entry of ϑ (`--fix sigma_eps=…`,
@@ -892,8 +944,8 @@ const N_THETA_BASE = 8
 
 """
 A ϑ saved before some extensions existed, with the missing ones appended at their off values (0):
-eight, eleven, twelve, twenty-one, twenty-two, twenty-three and twenty-six values (before r_p, c_Tz, ρw, c_T0,
-ψ_a, the switches κ_c, θ_ν, ζ_BA, b_T, and ζ_y) all load, and a full vector is returned as it is.
+eight, eleven, twelve, twenty-one, twenty-two, twenty-three, twenty-six and twenty-eight values (before r_p, c_Tz, ρw,
+c_T0, ψ_a, the switches κ_c, θ_ν, ζ_BA, b_T, ζ_y, and ϱ) all load, and a full vector is returned as it is.
 """
 pad_theta(θ) = N_THETA_BASE ≤ length(θ) ≤ length(THETA_NAMES) ?
                vcat(collect(Float64, θ), zeros(length(THETA_NAMES) - length(θ))) :
@@ -910,7 +962,7 @@ sd(log h_T) = 0.616 (K = 12), jointly with ωf = 0.9014 for the 6.0% female shar
 so the reference configuration is the same whether read from ϑ₀ or `EXTERNAL`.
 """
 const THETA0 = [log(0.2971), log(0.9 / 0.75), 0.1, 0.2314, 0.70, 0.1813, EXTERNAL.ωf, EXTERNAL.γ,
-                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 """
 Search box for ϑ. §4 imposes β ∈ (0, 1), λ ≥ 0 and r_m ≥ 0; the other limits
@@ -949,7 +1001,8 @@ const THETA_BOUNDS = [(log(0.10), log(1.00)), # log κ̃ = log κ̄ − (1 − �
                       (0.0, 0.0),             # θ_ν: off (the external block's θν)
                       (0.0, 0.0),             # ζ_BA: off (needs `college`)
                       (0.0, 0.0),             # b_T: off (needs `split`)
-                      (0.0, 0.0)]             # ζ_y: off (income-graded suburban taste)
+                      (0.0, 0.0),             # ζ_y: off (income-graded suburban taste)
+                      (0.0, 0.0)]             # ϱ: off (random assignment; read only with `--external pam=1`)
 
 """
 Search box of an extension parameter once freed (`--free name`). r_p is the suburb's
@@ -992,6 +1045,10 @@ teacher mean of μy/C is 1.17; the gap is goods spending: education, the moving 
 r_p C̄); it starts at 0. ζ_y (round 2026-10-15c), the income-graded suburban taste, is in utils per log point of
 predicted income and lies in [−1, 1]: matching the parental-income gradient needs a tilt of about 0.2 utils between the
 bottom and top income terciles at σν = 0.25, about 1.3 log points apart, so ζ_y ≈ 0.15–0.3; it starts at 0.
+ϱ (2026-11-18), the copula correlation of assortative assignment (`--external pam=1`), lies in [0, 1]: 0 is random
+assignment (simple CCS) and 1 PAM, the bound of the model (a Gaussian copula with ϱ > 1 does not exist); it starts at its
+fixed or saved value (the polish's start file), else 0. Its pre-registered moment is the NLSY mother–child score
+correlation `rho_pc` (`RHO_PC_TARGET`).
 """
 const EXTENSION_BOUNDS = Dict(:r_p => (0.0, 0.15), :ζ => (-1.0, 1.0), :c_T => (-1.0, 2.0), :c_Tz => (-1.0, 1.0),
                               :ρw => (0.01, 1.0),
@@ -999,7 +1056,7 @@ const EXTENSION_BOUNDS = Dict(:r_p => (0.0, 0.15), :ζ => (-1.0, 1.0), :c_T => (
                               :ϑ_s => (0.0, 3.0), :s_z => (0.05, 0.40), :σ_ϵ => (0.40, 1.40),
                               :dlogφ => (-0.5, 0.5), :c_T0 => (-1.0, 3.0), :ψ_a => (0.0, 1.0),
                               :κ_c => (0.0, 3.0), :θ_ν => (0.03, 0.60), :ζ_BA => (-1.5, 1.5), :b_T => (-1.5, 1.5),
-                              :ζ_y => (-1.0, 1.0))
+                              :ζ_y => (-1.0, 1.0), :ϱ => (0.0, 1.0))
 
 "Index of a parameter in ϑ, by name (`THETA_SYNONYMS`: `σϵ` reads as `σ_ϵ`)."
 function theta_index(name::Symbol)
@@ -1063,14 +1120,14 @@ function theta_to_params(θ, base::Params)
                        By = iszero(ζ_y) ? base.By : [0.0, ζ_y])
 end
 
-"ϑ implied by a two-location `Params` (inverse of `theta_to_params`; the entries that re-estimate external inputs, s_z, σ_ϵ, dlogφ and θ_ν, read as off)."
+"ϑ implied by a two-location `Params` (inverse of `theta_to_params`; the entries that re-estimate external inputs, s_z, σ_ϵ, dlogφ and θ_ν, read as off; ϱ, not a `Params` field, reads as 0)."
 params_to_theta(p::Params) =
     [log(p.κ[1]) - (1 - p.γ) * log(p.href), log(p.κ[2] / p.κ[1]), p.B[2] - p.B[1], p.β, p.λ,
      p.move_util ? p.τmove[1, 2] : p.mcost[1, 2] / p.Cbar,
      1 - p.τω[HP_OCC, 2], p.γ, (p.pres[2] - p.pres[1]) / p.Cbar, (p.Bz[2] - p.Bz[1]) * p.σξ / sqrt(1 - p.ρz^2), p.cT,
      p.cTz * p.σξ / sqrt(1 - p.ρz^2),
      p.split ? p.σw / p.σν : 0.0, p.ρc, p.cC, p.cCz * p.σξ / sqrt(1 - p.ρz^2), p.ρT0, p.ϑs, 0.0, 0.0, 0.0, p.cT0, p.ψa,
-     p.κc, 0.0, p.Bd[2] - p.Bd[1], p.BT[2] - p.BT[1], p.By[2] - p.By[1]]
+     p.κc, 0.0, p.Bd[2] - p.Bd[1], p.BT[2] - p.BT[1], p.By[2] - p.By[1], 0.0]
 
 # -----------------------------------------------------------------------------
 # 5. Model evaluation
@@ -1098,13 +1155,15 @@ const FLOOR_MASS_TOL = 1e-8
 
 """
     SpatialModel(base, keys; meas = calibration_measurement(), solver = SOLVER, verbose = false,
-                 floor_tol = FLOOR_MASS_TOL)
+                 floor_tol = FLOOR_MASS_TOL, pam = false)
 
 Callable ϑ → moments: solves the GE at `theta_to_params(ϑ, base)` and returns the
 `model_moments` fields named in `keys`, in order. Every call solves from the same
 cold start, so evaluations are deterministic. Throws `CalibrationFailure` at an
 infeasible or unconverged point, where `floor_tol` is the largest population share
 allowed at the consumption floor (`solve_theta`). With `verbose`, logs one line per call.
+`pam` (2026-11-18): assortative assignment within a location, solved by `solve_ge_pam` at the copula correlation ϑ's ϱ
+(`--external pam=1`; needs `base.ccs`, one teacher per student, `ccs_rho` = 1 and no college: `pam_check`).
 """
 struct SpatialModel
     base::Params
@@ -1113,11 +1172,12 @@ struct SpatialModel
     keys::Vector{Symbol}
     verbose::Bool
     floor_tol::Float64
+    pam::Bool
 end
 
 SpatialModel(base::Params, keys; meas = calibration_measurement(), solver = SOLVER, verbose = false,
-             floor_tol = FLOOR_MASS_TOL) =
-    SpatialModel(base, meas, solver, collect(Symbol, keys), verbose, floor_tol)
+             floor_tol = FLOOR_MASS_TOL, pam::Bool = false) =
+    SpatialModel(base, meas, solver, collect(Symbol, keys), verbose, floor_tol, pam)
 
 """
     calibration_measurement(; kwargs...) -> Measurement
@@ -1138,10 +1198,18 @@ and they become common when the frozen goods cost is large relative to income. T
 population share at the consumption floor, `floor_mass + infeasible_mass` (it chooses a
 floored location although another is feasible, or has no feasible one), may not exceed
 `model.floor_tol`.
+With `model.pam` (2026-11-18) the GE is `solve_ge_pam` at ϱ = ϑ's `ϱ` entry (same solver settings; a cold start, like
+`solve_ge`); otherwise ϑ's ϱ must be 0 and `solve_ge` runs as before.
 """
 function solve_theta(model::SpatialModel, θ)
     p   = theta_to_params(θ, model.base)
-    sol = solve_ge(p; model.solver..., verbose = false)
+    ϱ   = pad_theta(θ)[theta_index(:ϱ)]
+    if model.pam
+        sol = solve_ge_pam(p; ϱ, model.solver..., verbose = false)
+    else
+        iszero(ϱ) || throw(ArgumentError("ϑ's ϱ = $ϱ is the PAM copula correlation: it needs --external pam=1"))
+        sol = solve_ge(p; model.solver..., verbose = false)
+    end
     sol.converged || throw(CalibrationFailure("GE did not converge in $(model.solver.maxit) iterations"))
     all(0 .< sol.t .< TAX_CAP - 1e-9) || throw(CalibrationFailure("tax rate on its clamp, t = $(fmtvec(sol.t))"))
     sol.s_resid ≤ 1e-8 || throw(CalibrationFailure(@sprintf("(e, s) residual %.1e", sol.s_resid)))
@@ -1177,9 +1245,11 @@ function problem_fingerprint(model::SpatialModel, targets, bounds)
     io = IOBuffer()
     print(io, THETA_NAMES, bounds, model.base, model.meas, model.solver, model.keys,
           [(t.key, t.value, t.se) for t in targets], model.floor_tol)
+    model.pam && print(io, "pam")                    # 2026-11-18: and the PAM core's source below
     for f in (joinpath("..", "spatial_continuous.jl"), "spatial_moments.jl", "spatial_calibrate.jl")
         write(io, read(joinpath(@__DIR__, f)))
     end
+    model.pam && write(io, read(joinpath(@__DIR__, "..", "assignment", "pam_core.jl")))
     return bytes2hex(sha256(take!(io)))[1:12]
 end
 
@@ -1341,6 +1411,13 @@ function diagnostics_table(io::IO, m)
         @printf(io, "              ΔΛ due to quality (Q̄ and the draw law equalized) mean %.2e = geometric mean Q̄ %.2e + dispersion of the draw %.2e;  by z: Q̄ %s, dispersion %s  (equalizing the law also moves the teach weights at the solved values)\n",
                 m.dLambda_quality_mean, m.dLambda_geo_mean, m.dLambda_disp_mean, fmtvec(m.dLambda_geo), fmtvec(m.dLambda_disp))
     end
+    if hasproperty(m, :pam)                  # 2026-11-18: assortative assignment within a location (PAM)
+        @printf(io, "  assortative assignment: copula ϱ = %.4f;  realised within-location corr(ln z, own teacher's x) %.4f (by location %s);  slope of the teacher's ln h_eff per SD of the student's ln z %.4f;  SD(x | l) from the cells %s\n",
+                m.pam_varrho, m.pam_corr_z_x, fmtvec(m.pam_corr_z_x_l), m.pam_slope_lnh_z, fmtvec(m.pam_sd_x_l))
+        @printf(io, "              adult score variance shares: draw %.4f, covariance with ability and Q̄ %.4f;  max |x| cells %.4f (pad %.2f);  fixed point: it %d, err %.1e, cell-rule gap %.1e, ln Q̄ gap %.1e, order flips %d;  balance |mean x| %.1e, var %.1e\n",
+                m.pam_score_draw_share, m.pam_score_cov_share, m.pam_max_abs_x, m.ccs_pad, Int(m.pam_iterations), m.pam_err,
+                m.pam_rule_gap, m.pam_lQT_gap, Int(m.pam_order_flips), m.pam_balance_mean_max, m.pam_balance_var_max)
+    end
     if isfinite(m.commute_share_all)         # the residence/workplace split
         @printf(io, "  residence/workplace: crossing share all %.4f [0.107], teachers %.4f [0.084], non-teachers %.4f;  net commuting gap %+.4f [+0.075 (0.038); national PUMS cross-check +0.108];  teachers per employed resident gap %+.4f [+0.298 (0.041)];  payroll per pupil gap %+.4f [−0.0091]\n",
                 m.commute_share_all, m.commute_share_teach, m.commute_share_nonteach, m.net_commute_gap, m.gap_teach_res_emp,
@@ -1413,6 +1490,16 @@ function diagnostics_table(io::IO, m)
         m.cfr_rho != 1.0 &&
             push!(sw, @sprintf("cfr_rho = %.3f (CFR bridge: sd of log effectiveness = sd(log h_eff)/ρ = %.4f)", m.cfr_rho, m.cfr_sd_eff))
         println(io, "  diagnostic switches of round 2026-10-16: ", join(sw, ";  "))
+    end
+    if hasproperty(m, :housing_share)        # 2026-12-10: the housing sector (model §7b); validation outputs, none a target
+        @printf(io, "  housing (§7b): aH %.4f, hmin %.4f C̄;  rents %s (log gap %.4f), given (stocks residual);  %s;  share ΣRH/ΣY′ %.4f [CE 0.258], by pre-tax income tercile %s [0.316, 0.272, 0.233]\n",
+                m.housing_aH, m.housing_hmin, fmtvec(m.housing_rent), m.housing_rent_gap,
+                m.housing_rentfund == 1 ? @sprintf("rents to the fund: D = %.4f of taxable income (fund residual %.1e)", m.housing_D, m.housing_fund_resid) :
+                                          @sprintf("absentee owners (rents/tax base %.4f)", m.housing_D_implied),
+                m.housing_share, fmtvec(m.housing_share_by_income))
+        @printf(io, "              suburb − city log gap in housing spending per adult: mean %.4f, median %.4f [median housing cost 0.1137 (0.0169)];  stocks per adult %s C̄;  mean outlay %.4f C̄;  floor spending/outlay %.4f (floor at R = 1 over mean outlay %.4f) [0.0971]\n",
+                m.housing_gap_mean, m.housing_gap_median, fmtvec(m.housing_stock_per_adult), m.housing_mean_outlay,
+                m.housing_floor_share, m.housing_floor_share_R1)
     end
     @printf(io, "  consumption support: min C = %.3e;  %d (node, l′) pairs at the floor, chosen by a population share %.1e (no feasible location: %.1e)\n",
             m.minC, m.n_binding, m.floor_mass, m.infeasible_mass)

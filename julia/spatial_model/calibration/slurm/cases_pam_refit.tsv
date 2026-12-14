@@ -1,0 +1,20 @@
+# PAM round (runs/pam-20261118/LOG.md), 2026-11-18: refits with assortative assignment of teachers to students within a
+# location (ϱ = the Gaussian-copula correlation of the student's rank in z and her teacher's rank in ln h_eff; 0 = random
+# assignment, the simple CCS model; 1 = PAM). Simple CCS (K_d = 1, ccs_rho = 1), ψ = 0, default solver (Nz 5, nϵT = nXO = 48),
+# the fixed grid pad 0.9 (it must cover the cells' rules, max |x| 0.57 at ϱ = 1 at the start point; a fixed pad keeps grid
+# jumps out of the LM Jacobian). Run with runs/pam-20261118/pam_refit.sh on the frozen tree runs/_code/pam-r1; the script
+# passes --theta START, so the lines carry no start.
+# (A) cases 1-6: the profile, exact 8-parameter, 8-target refits at fixed ϱ, from runs/exp-ccs/refit/ccs1_psi0, to
+#     runs/exp-pam/profile/<case>. prof_r000 is the like-for-like random-assignment comparator (same pad and code path).
+# (B) cases 7-8: the estimation of ϱ, from the profile case nearest the root (START), to runs/exp-pam/estimate/<case>:
+#     est_exact frees ϱ in [0, 1] with rho_pc (NLSY 0.5766, SE 0.014) as the ninth target, exactly identified (the
+#     pre-registered primary estimate); est_over adds wage_slope (NLSY 0.2127, SE 0.0077): 9 parameters, 10 targets.
+#     --active-set makes the LM step a projected one if ϱ sits at its bound 1 (a corner estimate).
+prof_r000	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0 --grid ccs_pad=0.9
+prof_r025	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0.25 --grid ccs_pad=0.9
+prof_r050	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0.5 --grid ccs_pad=0.9
+prof_r075	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0.75 --grid ccs_pad=0.9
+prof_r090	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0.9 --grid ccs_pad=0.9
+prof_r100	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=1 --grid ccs_pad=0.9
+est_exact	--external ccs=1 --external ccs_draws=1 --external pam=1 --free varrho --activate rho_pc --active-set --grid ccs_pad=0.9
+est_over	--external ccs=1 --external ccs_draws=1 --external pam=1 --free varrho --activate rho_pc --activate wage_slope --active-set --grid ccs_pad=0.9

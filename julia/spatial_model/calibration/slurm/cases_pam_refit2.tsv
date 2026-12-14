@@ -1,0 +1,15 @@
+# PAM round, amendment 1 (runs/pam-20261118/LOG.md §8.2), 2026-11-19. Run with runs/pam-20261118/pam_refit.sh and
+# PANEL_CASES=julia/spatial_model/calibration/slurm/cases_pam_refit2.tsv on the frozen tree runs/_code/pam-r1. Simple CCS
+# (K_d = 1), ψ = 0, default solver, pad 0.9, as slurm/cases_pam_refit.tsv.
+# (C) cases 1-4, first-stage consistent: s_z and σ_ϵ freed with wage_slope and pooled_p9010 as targets. fs_r* fix ϱ
+#     (10 parameters on 10 targets; start: the (A) profile case of the same ϱ); est_fs frees ϱ with rho_pc (11 on 11;
+#     start: fs_r100 or prof_r100). Outputs runs/exp-pam/fs/<case>.
+# (D) cases 5-6, the (ρz, ϱ) locus: est_exact at a more persistent ability process (s_z held). Outputs runs/exp-pam/locus.
+# (E) case 7, the corner at Nz 9: est_exact from the Nz 5 estimate. Output runs/exp-pam/estimate_nz9.
+fs_r000	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0 --free s_z --free sigma_eps --activate wage_slope --activate pooled_p9010 --grid ccs_pad=0.9
+fs_r050	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=0.5 --free s_z --free sigma_eps --activate wage_slope --activate pooled_p9010 --grid ccs_pad=0.9
+fs_r100	--external ccs=1 --external ccs_draws=1 --external pam=1 --fix varrho=1 --free s_z --free sigma_eps --activate wage_slope --activate pooled_p9010 --grid ccs_pad=0.9
+est_fs	--external ccs=1 --external ccs_draws=1 --external pam=1 --free varrho --free s_z --free sigma_eps --activate rho_pc --activate wage_slope --activate pooled_p9010 --active-set --grid ccs_pad=0.9
+est_exact_rz065	--external ccs=1 --external ccs_draws=1 --external pam=1 --external rho_z=0.65 --free varrho --activate rho_pc --active-set --grid ccs_pad=0.9
+est_exact_rz075	--external ccs=1 --external ccs_draws=1 --external pam=1 --external rho_z=0.75 --free varrho --activate rho_pc --active-set --grid ccs_pad=0.9
+est_exact_nz9	--external ccs=1 --external ccs_draws=1 --external pam=1 --free varrho --activate rho_pc --active-set --grid ccs_pad=0.9 --grid Nz=9

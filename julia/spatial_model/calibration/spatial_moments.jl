@@ -26,6 +26,20 @@
 #     or the draws of the `MixedMaps` (`micro_sample` carries `lr` = ln r). `gr.Q` is Q̄_l. Every such change is
 #     guarded by `ccs_on(gr)` or `p.ccs`, so that without the switch the moments are those of the model without
 #     it, bit for bit, and `model_moments` adds the CCS keys only with it (`ccs_moments`).
+#   - With the housing sector (2026-12-10, spatial_continuous.jl §7b; `Params.aH`, `hmin`, `rent`, `rentfund`) an adult's
+#     consumption C (`consumption`) is her supernumerary outlay S, which already contains the Cobb–Douglas housing
+#     spending aH S; her total outlay adds the floors, Y′ = S + R_r hmin C̄ + csub C̄. The total-consumption denominators
+#     of the WTP moments add the housing floor's cost (`outlay_addback`). Income moments are labour income (pre-tax, home
+#     production included, the tax base) without the fund's dividend D y: it is proportional to that base, so counting it
+#     would multiply every income by 1 + D and leave every log gap, quantile rank (poverty line, terciles) and the WTP
+#     income elasticity unchanged. `model_moments` adds the housing keys only with the sector on (`housing_moment_keys`).
+#   - With assortative assignment within a location (PAM, 2026-11-18; ../assignment/pam_core.jl, a CCS solution of
+#     `solve_ge_pam` whose grid is a `PamGrid`) the teacher-draw rule is that of the cell (school location l, ability
+#     node z_i), `gr.ccs.cell[l][zi]`, not the location's `gr.ccs.laws[l]`: the draw is correlated with the student's own
+#     z. `choice_maps` hands every cell integral its own rule, so whatever goes through it or `over_draws` needs no
+#     change; the code that read the location rule directly (`micro_sample`, `micro_sample_split`, `ability_moments`,
+#     `quality_value`, `ccs_moments`) has a PAM branch guarded by `pam_on(gr)`, which is false without a PamGrid, and
+#     `model_moments` adds the PAM keys only with it (`pam_moment_keys`).
 #
 # Layout
 #   1  Measurement assumptions
@@ -41,6 +55,10 @@
 # =============================================================================
 
 isdefined(@__MODULE__, :solve_ge) || include(joinpath(@__DIR__, "..", "spatial_continuous.jl"))
+# 2026-11-18: the solver core of the assortative assignment (PAM; `PamGrid`, `solve_ge_pam`), inert unless a PamGrid is built
+isdefined(@__MODULE__, :solve_ge_pam) || include(joinpath(@__DIR__, "..", "assignment", "pam_core.jl"))
+# 2026-12-10: the housing sector's diagnostics (`housing_stats`; model §7b), used only with the sector on (`housing_moment_keys`)
+isdefined(@__MODULE__, :housing_stats) || include(joinpath(@__DIR__, "..", "housing", "housing.jl"))
 
 # -----------------------------------------------------------------------------
 # 1. Measurement assumptions
@@ -126,6 +144,15 @@ const WAGE_SAMPLE_COUNTS = (;
 
 "SEDA growth gap implied by a quality gap (§3): Δg ≈ Δlog Q / (χ K (1 − η))."
 seda_growth(ΔlogQ, χ, K, η) = ΔlogQ / (χ * K * (1 - η))
+
+"""
+    pam_on(gr) -> Bool
+
+Whether the grid carries the cell rules of assortative assignment (PAM, 2026-11-18: a `PamGrid` of `solve_ge_pam`,
+../assignment/pam_core.jl), whose teacher draw depends on the student's ability node: `gr.ccs.cell[l][zi]`. False for
+every other grid (no CCS, or CCS with random assignment), so the PAM branches below leave those results unchanged.
+"""
+pam_on(gr) = ccs_on(gr) && hasproperty(gr.ccs, :cell)
 
 # -----------------------------------------------------------------------------
 # 2. Work-location aggregates
@@ -655,6 +682,17 @@ function wtp_fraction(sol, meas::Measurement)
 end
 
 """
+    outlay_addback(r, p)
+
+What a resident of `r` spends beyond her consumption C (`consumption`, the supernumerary outlay) and the denominators of
+the WTP shares add back to it: the residence charge `pres[r]` and the subsistence csub C̄ and, with a housing floor (model
+§7b, 2026-12-10), its cost R_r hmin C̄. The Cobb–Douglas housing spending aH C is part of C already. Without a floor it is
+the expression of the code before the housing sector, `pres[r] + csub C̄`, so the moments are unchanged bit for bit.
+"""
+outlay_addback(r, p::Params) = housing_on(p) && p.hmin > 0.0 ? p.pres[r] + p.csub * p.Cbar + p.rent[r] * p.hmin * p.Cbar :
+                               p.pres[r] + p.csub * p.Cbar
+
+"""
     school_quality_wtp(sol, meas)
 
 BFM (2007) willingness to pay for a school whose average score is Δ =
@@ -664,7 +702,8 @@ a = C(1 − e^{−ΔΛ/μ}) (`wtp_fraction`).
 Returns `share = E[a]/E[C + p + c̲]` over parents (the target: \$19.70/month over mean
 monthly consumption, which includes housing, so the residence cost p_{l′} of the
 2026-10 extension and the subsistence c̲ = `csub` C̄ are added back to the denominator;
-both are zero in the baseline) and
+both are zero in the baseline; with the housing sector (model §7b, 2026-12-10) the floor's cost R_{l′} hmin C̄ as well,
+`outlay_addback`, while the Cobb–Douglas housing spending is inside C) and
 `share_l` by location. It also audits the consumption
 support: `minC` over all (node, l′) pairs, the count of pairs at or below
 `C_FLOOR` (`n_binding`), and two population shares at the floor: `floor_mass`, the
@@ -733,7 +772,7 @@ function school_quality_wtp(sol, meas::Measurement)
             ck = fert ? mass * p.pkid * sum(integrate_choice(KT[:, lp], KO[:, lp], cm, gr)) : c   # the parents' consumption
             Ksum[lp] += ck
             Asum[lp] += ck * frac[zi, lp]
-            h = p.pres[lp] + p.csub * p.Cbar
+            h = outlay_addback(lp, p)                    # pres + csub C̄ (+ the housing floor R hmin C̄, §7b)
             iszero(h) || (Hsum[lp] += h * mass *
                           sum(integrate_choice(br.πT[g, l, zi, :, lp], br.πO[g, l, zi, :, lp], cm, gr)))
             fert && !iszero(h) && (HKsum[lp] += h * mass * p.pkid *
@@ -800,7 +839,7 @@ function school_quality_wtp_split(sol, meas::Measurement)
             ck = fert ? mass * p.pkid * sum(integrate_choice(KT[:, r], KO[:, r], cm, gr)) : c     # the parents' consumption
             Ksum[r] += ck
             Asum[r] += ck * frac[zi, r]
-            h = p.pres[r] + p.csub * p.Cbar
+            h = outlay_addback(r, p)                     # pres + csub C̄ (+ the housing floor R hmin C̄, §7b), by residence
             iszero(h) || (Hsum[r] += h * mass *
                           sum(integrate_choice(πTr[g, l, zi, :, r], πOr[g, l, zi, :, r], cm, gr)))
             if fert && !iszero(h)
@@ -830,7 +869,7 @@ output included (the convention of `move_by_parent_income`).
   adult (the within-node slope), and that slope times ȳ/ā, with the overall means of the
   unconditional version. Within a (z, l′) cell a is proportional to C, so under log utility
   this elasticity is about 1;
-- `share[q]`: mean a over mean total consumption C + p_{l′} + c̲, the denominator of
+- `share[q]`: mean a over mean total consumption C + p_{l′} + c̲ (+ R_{l′} hmin C̄ with the housing floor), the denominator of
   `school_quality_wtp`, within `nq`-tile q of y; slices straddling a cut are split
   uniformly, as in `move_by_parent_income`.
 With the fertility shock (§3d of the model) pass the parents' sample `msk` (`micro_sample(sol; who = :parents)`, the
@@ -860,7 +899,9 @@ function wtp_by_parent_income(sol, ms, meas::Measurement; nq = 3, msk = nothing)
     end
     yz, az = demean_z(y), demean_z(a)
     slope_z = sum(ms.w .* yz .* az) / sum(ms.w .* yz .^ 2)
-    Ctot  = ms.C .+ p.pres[ms.lp] .+ p.csub * p.Cbar
+    # total consumption; §7b (2026-12-10): plus the housing floor's cost R hmin C̄ at the residence, only with a floor
+    Ctot  = housing_on(p) && p.hmin > 0.0 ? ms.C .+ p.pres[ms.lp] .+ p.csub * p.Cbar .+ p.hmin * p.Cbar .* p.rent[ms.lp] :
+                                             ms.C .+ p.pres[ms.lp] .+ p.csub * p.Cbar
     cuts  = vcat(-Inf, collect(mquantile(ms, trues(length(ms.w)), [k / nq for k in 1:nq-1])), Inf)
     below(c) = clamp.((c .- ms.lo) ./ max.(ms.hi .- ms.lo, 1e-12), 0.0, 1.0)
     share = map(1:nq) do q
@@ -895,6 +936,10 @@ due to the dispersion of the draw; `dΛ_equal_geo` is the gap re-evaluated at eq
 change of the draw's distribution at the solution's values: the effective-shock values W_T, W_O stay as solved, so the
 occupation (teach) weights at a true shock move with the law, which the rescaling of Q̄ at fixed weights does not do.
 Without CCS the fields are the three above.
+Under assortative assignment (PAM, 2026-11-18) the draw law is that of the cell (l, z): `dΛ_equal_geo` keeps every cell's
+rule (Q̄ equalized alone), and `dΛ_equal` gives every cell of ability node i the pupil-weighted pooled rule of node i
+across the locations (`pam_pooled_grid`), which removes the locations' differences in the assignment but not the
+dependence of a child's teacher on her own ability.
 """
 function quality_value(sol)
     (; hh, Φ, gr, p) = sol
@@ -905,8 +950,9 @@ function quality_value(sol)
     Λe = compute_lambda(hs, p, gr)
     dΛ, dΛe = hh.Λ[:, 2] .- hh.Λ[:, 1], Λe[:, 2] .- Λe[:, 1]
     ccs_on(gr) || return (; dΛ, dΛ_equal = dΛe, dΛ_quality = dΛ .- dΛe)
-    # §3e: Q̄ and the draw law equalized together (the pooled rule in every location)
-    Λp  = compute_lambda(hs, p, ccs_pooled_grid(gr, w, p))
+    # §3e: Q̄ and the draw law equalized together (the pooled rule in every location); under PAM (2026-11-18) the pooled
+    # rule of each ability node in every location (`pam_pooled_grid`), so the child's draw keeps its dependence on her z
+    Λp  = compute_lambda(hs, p, pam_on(gr) ? pam_pooled_grid(gr, w, p) : ccs_pooled_grid(gr, w, p))
     dΛp = Λp[:, 2] .- Λp[:, 1]
     dΛq, dΛg = dΛ .- dΛp, dΛ .- dΛe
     return (; dΛ, dΛ_equal = dΛp, dΛ_quality = dΛq, dΛ_equal_geo = dΛe, dΛ_geo = dΛg, dΛ_disp = dΛq .- dΛg)
@@ -1039,6 +1085,9 @@ the density of the effective shock under the draw's law (`pdf(law.dT, ·)`, `fxo
 of the draw's `ChoiceMaps` (`teach_wt`, `nonteach_wt`) and its group probabilities (`argmax_group_probs` under its law,
 cached by (l, k, g)). The new field `lr` is the draw x_k = ln r of the point (the person's own school-quality draw,
 log q = log Q̄_l + lr); it is 0 without CCS, where nothing else changes.
+Assortative assignment (PAM, 2026-11-18; `pam_on`): the rule, and so the draws k, their weights, laws, densities and group
+probabilities, are those of the cell (l, zi), `gr.ccs.cell[l][zi]` (the rule of the cell's `MixedMaps`), cached by
+(l, zi, k, g) instead of (l, k, g).
 """
 function micro_sample(sol; n = 600, groups = nothing, who::Symbol = :all)
     sol.p.split && return micro_sample_split(sol; n, groups, who)
@@ -1046,6 +1095,10 @@ function micro_sample(sol; n = 600, groups = nothing, who::Symbol = :all)
     Pi_T, Pi_O = sample_probs(sol, who)
     (; Nz, L, ϵTgrid, XOgrid, dT) = gr
     ccs = ccs_on(gr)                                 # §3e: one point set per draw of the birth location's rule
+    # PAM (2026-11-18): the draw laws of cell (l, zi), cached by zi too (`ci`); random assignment: the location's (zi = 1)
+    pam = pam_on(gr)
+    lawsof(l, zi) = pam ? gr.ccs.cell[l][zi].laws : gr.ccs.laws[l]
+    zis = pam ? (1:Nz) : (1:1)
     groups = something(groups, [gr.nonteach])
     G   = length(groups)
     out = (; g = Int[], l = Int[], zi = Int[], lp = Int[], grp = Int[],
@@ -1067,8 +1120,8 @@ function micro_sample(sol; n = 600, groups = nothing, who::Symbol = :all)
     umT = (uT[1:end-1] .+ uT[2:end]) ./ 2
     ϵm  = exp.(umT)
     fT  = ccs ? nothing : pdf.(dT, ϵm) .* ϵm .* (uT[2] - uT[1])          # density of log ϵ_T is f(ϵ)·ϵ
-    # §3e: the densities of the effective shocks by (birth location l, draw k), from the draw's law
-    fTd = ccs ? [[pdf.(law.dT, ϵm) .* ϵm .* (uT[2] - uT[1]) for law in gr.ccs.laws[l]] for l in 1:L] : nothing
+    # §3e: the densities of the effective shocks by (birth location l, draw k), from the draw's law (PAM: by (l, zi, k))
+    fTd = ccs ? [[[pdf.(law.dT, ϵm) .* ϵm .* (uT[2] - uT[1]) for law in lawsof(l, zi)] for zi in zis] for l in 1:L] : nothing
     for g in 1:2
         lx = log.(XOgrid[:, g])
         v  = collect(range(lx[1], lx[end]; length = n + 1))
@@ -1077,15 +1130,16 @@ function micro_sample(sol; n = 600, groups = nothing, who::Symbol = :all)
         fO = ccs ? nothing : [fxo(gr, g, x) * x * (v[2] - v[1]) for x in xm]
         pg = ccs ? nothing : G == 1 ? ones(n, 1) :
              [sum(argmax_prob(gr, g, xm[j], i) for i in groups[k]) for j in 1:n, k in 1:G]
-        if ccs      # §3e: f_{X̃_O*} and the group probabilities by (l, draw k), each once (pg is the hot spot)
-            fOd = [[[fxo(law, g, x) * x * (v[2] - v[1]) for x in xm] for law in gr.ccs.laws[l]] for l in 1:L]
-            pgd = [[G == 1 ? ones(n, 1) : argmax_group_matrix(law, g, xm, groups) for law in gr.ccs.laws[l]] for l in 1:L]
+        if ccs      # §3e: f_{X̃_O*} and the group probabilities by (l, draw k), each once (pg is the hot spot); PAM: (l, zi, k)
+            fOd = [[[[fxo(law, g, x) * x * (v[2] - v[1]) for x in xm] for law in lawsof(l, zi)] for zi in zis] for l in 1:L]
+            pgd = [[[G == 1 ? ones(n, 1) : argmax_group_matrix(law, g, xm, groups) for law in lawsof(l, zi)] for zi in zis] for l in 1:L]
         end
         for l in 1:L, zi in 1:Nz, br in cell_branches(hh, Pi_T, Pi_O, sol.p, g, l, zi)
             mass = Φ[zi, l] / 2 * br.w
             iszero(mass) && continue
             hb, d = br.h, br.d
             cm   = choice_maps(hb, g, l, zi, gr)
+            ci   = pam ? zi : 1                      # the cache index of the cell's laws
             wT   = ccs ? nothing : mass .* fT .* [teach_wt(cm, ϵ) for ϵ in ϵm]
             splT = Spline1D(luT, log.(hb.hT[g, l, zi, :]))
             lwT, lwTe = sol.p.γ .* splT(umT), sol.p.γ .* splT(uT)
@@ -1103,13 +1157,13 @@ function micro_sample(sol; n = 600, groups = nothing, who::Symbol = :all)
                 cO = [Spline1D(lx, CO[:, lp])(vm) for lp in 1:L]
                 for j in eachindex(cm.w)
                     cmk, mj, xj = cm.maps[j], mass * cm.w[j], cm.x[j]
-                    wTj = mj .* fTd[l][j] .* [teach_wt(cmk, ϵ) for ϵ in ϵm]
-                    wOj = mj .* fOd[l][j] .* [nonteach_wt(cmk, x) for x in xm]
+                    wTj = mj .* fTd[l][ci][j] .* [teach_wt(cmk, ϵ) for ϵ in ϵm]
+                    wOj = mj .* fOd[l][ci][j] .* [nonteach_wt(cmk, x) for x in xm]
                     for lp in 1:L
                         push_pts!(g, l, zi, lp, 0, log((1 - sol.p.τω[sol.p.T, g]) * sol.p.κ[lp]), lwT, lwTe, cT[lp],
                                   wTj .* πT[lp], d, xj)
                         for k in 1:G
-                            push_pts!(g, l, zi, lp, k, 0.0, lcO, lcOe, cO[lp], wOj .* πO[lp] .* view(pgd[l][j], :, k), d, xj)
+                            push_pts!(g, l, zi, lp, k, 0.0, lcO, lcOe, cO[lp], wOj .* πO[lp] .* view(pgd[l][ci][j], :, k), d, xj)
                         end
                     end
                 end
@@ -1174,6 +1228,10 @@ function micro_sample_split(sol; n = 600, groups = nothing, who::Symbol = :all)
     Pi_TW, Pi_OW = sample_probs(sol, who)
     (; Nz, L, ϵTgrid, XOgrid, dT) = gr
     ccs = ccs_on(gr)                                 # §3e: one point set per draw of the birth location's rule
+    # PAM (2026-11-18): the draw laws of cell (l, zi), cached by zi too (`ci`); random assignment: the location's (zi = 1)
+    pam = pam_on(gr)
+    lawsof(l, zi) = pam ? gr.ccs.cell[l][zi].laws : gr.ccs.laws[l]
+    zis = pam ? (1:Nz) : (1:1)
     groups = something(groups, [gr.nonteach])
     G   = length(groups)
     out = (; g = Int[], l = Int[], zi = Int[], lp = Int[], lw = Int[], grp = Int[],
@@ -1196,8 +1254,8 @@ function micro_sample_split(sol; n = 600, groups = nothing, who::Symbol = :all)
     umT = (uT[1:end-1] .+ uT[2:end]) ./ 2
     ϵm  = exp.(umT)
     fT  = ccs ? nothing : pdf.(dT, ϵm) .* ϵm .* (uT[2] - uT[1])          # density of log ϵ_T is f(ϵ)·ϵ
-    # §3e: the densities of the effective shocks by (birth location l, draw k), from the draw's law
-    fTd = ccs ? [[pdf.(law.dT, ϵm) .* ϵm .* (uT[2] - uT[1]) for law in gr.ccs.laws[l]] for l in 1:L] : nothing
+    # §3e: the densities of the effective shocks by (birth location l, draw k), from the draw's law (PAM: by (l, zi, k))
+    fTd = ccs ? [[[pdf.(law.dT, ϵm) .* ϵm .* (uT[2] - uT[1]) for law in lawsof(l, zi)] for zi in zis] for l in 1:L] : nothing
     for g in 1:2
         lx = log.(XOgrid[:, g])
         v  = collect(range(lx[1], lx[end]; length = n + 1))
@@ -1206,15 +1264,16 @@ function micro_sample_split(sol; n = 600, groups = nothing, who::Symbol = :all)
         fO = ccs ? nothing : [fxo(gr, g, x) * x * (v[2] - v[1]) for x in xm]
         pg = ccs ? nothing : G == 1 ? ones(n, 1) :
              [sum(argmax_prob(gr, g, xm[j], i) for i in groups[k]) for j in 1:n, k in 1:G]
-        if ccs      # §3e: f_{X̃_O*} and the group probabilities by (l, draw k), each once (pg is the hot spot)
-            fOd = [[[fxo(law, g, x) * x * (v[2] - v[1]) for x in xm] for law in gr.ccs.laws[l]] for l in 1:L]
-            pgd = [[G == 1 ? ones(n, 1) : argmax_group_matrix(law, g, xm, groups) for law in gr.ccs.laws[l]] for l in 1:L]
+        if ccs      # §3e: f_{X̃_O*} and the group probabilities by (l, draw k), each once (pg is the hot spot); PAM: (l, zi, k)
+            fOd = [[[[fxo(law, g, x) * x * (v[2] - v[1]) for x in xm] for law in lawsof(l, zi)] for zi in zis] for l in 1:L]
+            pgd = [[[G == 1 ? ones(n, 1) : argmax_group_matrix(law, g, xm, groups) for law in lawsof(l, zi)] for zi in zis] for l in 1:L]
         end
         for l in 1:L, zi in 1:Nz, br in cell_branches(hh, Pi_TW, Pi_OW, sol.p, g, l, zi)
             mass = Φ[zi, l] / 2 * br.w
             iszero(mass) && continue
             hb, d = br.h, br.d
             cm   = choice_maps(hb, g, l, zi, gr)
+            ci   = pam ? zi : 1                      # the cache index of the cell's laws
             wT   = ccs ? nothing : mass .* fT .* [teach_wt(cm, ϵ) for ϵ in ϵm]
             splT = Spline1D(luT, log.(hb.hT[g, l, zi, :]))
             lwT, lwTe = sol.p.γ .* splT(umT), sol.p.γ .* splT(uT)
@@ -1233,13 +1292,13 @@ function micro_sample_split(sol; n = 600, groups = nothing, who::Symbol = :all)
                 cO  = [Spline1D(lx, CO[:, (r - 1) * L + w])(vm) for (r, w) in prs]
                 for j in eachindex(cm.w)
                     cmk, mj, xj = cm.maps[j], mass * cm.w[j], cm.x[j]
-                    wTj = mj .* fTd[l][j] .* [teach_wt(cmk, ϵ) for ϵ in ϵm]
-                    wOj = mj .* fOd[l][j] .* [nonteach_wt(cmk, x) for x in xm]
+                    wTj = mj .* fTd[l][ci][j] .* [teach_wt(cmk, ϵ) for ϵ in ϵm]
+                    wOj = mj .* fOd[l][ci][j] .* [nonteach_wt(cmk, x) for x in xm]
                     for (i, (r, w)) in enumerate(prs)
                         push_pts!(g, l, zi, r, w, 0, log((1 - sol.p.τω[sol.p.T, g]) * sol.p.κ[w]), lwT, lwTe, cT[i],
                                   wTj .* πT[i], d, xj)
                         for k in 1:G
-                            push_pts!(g, l, zi, r, w, k, 0.0, lcO, lcOe, cO[i], wOj .* πO[i] .* view(pgd[l][j], :, k), d, xj)
+                            push_pts!(g, l, zi, r, w, k, 0.0, lcO, lcOe, cO[i], wOj .* πO[i] .* view(pgd[l][ci][j], :, k), d, xj)
                         end
                     end
                 end
@@ -1430,8 +1489,11 @@ projection min(g/K, 1) c lr, which is exact for the adult scores used here (g = 
 g < K only with K_d = 1; the children's draws are not in the sample and enter `rho_pc` only through their variance
 c² Var(D_{child_grade} | l′) in their schooling location l′, independent of the parent's own draw, which `parent_child`
 keeps point by point (it is correlated with the parent's location through her occupation and income).
+Under assortative assignment (PAM, 2026-11-18; `pam_on`) the last sentence is false: the draw depends on the student's own
+z, so the moments are those of `ability_moments_pam`.
 """
 function ability_moments(sol, ms, meas::Measurement; hpgrp::Int, msk = ms)
+    pam_on(sol.gr) && return ability_moments_pam(sol, ms, meas; hpgrp, msk)     # 2026-11-18
     # `msk`: the parents' pseudo-sample (§3d of the model, `micro_sample(sol; who = :parents)`), over which the
     # parent–child correlations run; `ms` itself without the fertility shock
     (; Φ, gr, p) = sol
@@ -1520,6 +1582,93 @@ function ability_moments(sol, ms, meas::Measurement; hpgrp::Int, msk = ms)
 end
 
 """
+    ability_moments_pam(sol, ms, meas; hpgrp, msk = ms)
+
+`ability_moments` under assortative assignment (PAM, 2026-11-18; `pam_on`, a `PamGrid` of `solve_ge_pam`): the same keys
+and definitions, with the teacher draw x = ln r of a student of ability node i schooled in l drawn from the cell's rule
+R_{l,i} (`gr.ccs.cell[l][i]`, mean mx[i, l] and variance vx[i, l]: `pam_cell_moments`) instead of the location's. One
+teacher per student (K_d = 1, which `solve_ge_pam` requires), so a grade-g score is
+    S_g = log z + κ_g c (log Q̄_l + x),   κ_g = min(g/K, 1),
+exactly, with x correlated with z within l (through the cell's rule) and mean zero only on average over the location's
+cells. Hence:
+- the cohort mean and SD of a grade-g score (`sd_S` at g = K, the SEDA grade's) integrate the cell means and variances:
+  E = Σ w (S_g + κ_g c mx), Var = Σ w [(S_g + κ_g c mx − E)² + (κ_g c)² vx], w = Φ/ΣΦ;
+- `wage_slope`: the regression of `ability_moments` on the points of `ms`, whose own draws `ms.lr` are from the cells' rules
+  (`micro_sample` under PAM), standardized by this SD;
+- `rho_pc`, `rho_pc_all`: the parent's adult score a = S_K + c lr with her own draw (sums of lr and lr² by (z, l, l′) over
+  the parents' sample `msk`, as `parent_child_draw`); the child's score b = S_c[z′, l′] + κ_c c x′ with z′ ~ Πz and x′ her
+  own draw from the rule of HER cell (l′, z′), so E[b | z′, l′] = S_c + κ_c c mx[z′, l′] (it moves with z′, hence with the
+  parent's z and score: the term the random-assignment version does not have) and Var(b | z′, l′) = (κ_c c)² vx[z′, l′].
+  Given (z′, l′) the child's draw is independent of the parent (the copula's noise and the tie-break within the node are
+  the child's own), so these two conditional moments are all that enters;
+- `score_gap` (SEDA level gap): the location means include κ_s c Σ_i Φ[i, l] mx[i, l]/S_l (zero up to the histogram's
+  rounding, the balance of the assignment); `score_gap_noQ` is the composition part as before;
+- `draw_share`: c² Var(x)/sd_S² with Var(x) = Σ w (vx + mx²) − (Σ w mx)², the draw's own share of the adult score variance,
+  and `cov_share` = 2c Cov(S_K, x)/sd_S² (Cov over the cells, Σ w S_K mx − Σ w S_K Σ w mx): the covariance term that PAM
+  adds, so that 1 = (Var of S_K)/sd_S² + `draw_share` + `cov_share`;
+- `wage_slope_ba`, `teacher_slope_ratio`: NaN (PAM has no college).
+"""
+function ability_moments_pam(sol, ms, meas::Measurement; hpgrp::Int, msk = ms)
+    (; Φ, gr, p) = sol
+    (; z, Q, Πz, Nz, L) = gr
+    p.ccs_draws == 1 || throw(ArgumentError("ability_moments_pam: PAM has one teacher per student (ccs_draws = 1), got $(p.ccs_draws)"))
+    p.college && throw(ArgumentError("ability_moments_pam: PAM is not implemented with college"))
+    c  = score_loading(p, meas.χ)
+    κ(g) = min(g / meas.K, 1.0)
+    score(g) = [log(z[zi]) + κ(g) * c * log(Q[l]) for zi in 1:Nz, l in 1:L]
+    S, Sc, Ss = score(meas.K), score(meas.child_grade), score(meas.seda_grade)
+    (; mx, vx) = pam_cell_moments(gr)
+    w  = Φ ./ sum(Φ)
+    function msd(X, g)                                   # cohort mean and SD of a grade-g score with the cells' draws
+        A = X .+ (κ(g) * c) .* mx
+        m = sum(w .* A)
+        return m, sqrt(sum(w .* ((A .- m) .^ 2 .+ (κ(g) * c)^2 .* vx)))
+    end
+    mS, sd = msd(S, meas.K)
+    _, sdSs = msd(Ss, meas.seda_grade)
+
+    mkt = market_workers(ms, hpgrp)
+    x   = [(S[ms.zi[k], ms.l[k]] + c * ms.lr[k] - mS) / sd for k in eachindex(ms.w)][mkt]
+    X   = hcat(ones(length(x)), x, Float64.(ms.g[mkt] .== 2))
+    wk  = ms.w[mkt]
+    β   = (X' * (wk .* X)) \ (X' * (wk .* ms.logw[mkt]))
+
+    κc = κ(meas.child_grade)
+    bm = Sc .+ (κc * c) .* mx                            # E[child's score | z′, l′]
+    bv = (κc * c)^2 .* vx                                # Var(child's score | z′, l′)
+    function parent_child_pam(sel)
+        P = zeros(Nz, L, L); PL = zeros(Nz, L, L); PL2 = zeros(Nz, L, L)
+        for k in findall(sel)
+            i, wt, lr = (msk.zi[k], msk.l[k], msk.lp[k]), msk.w[k], msk.lr[k]
+            P[i...] += wt; PL[i...] += wt * lr; PL2[i...] += wt * lr^2
+        end
+        tot = sum(P)
+        P ./= tot; PL ./= tot; PL2 ./= tot
+        m1 = m2 = s11 = s22 = s12 = 0.0
+        for zi in 1:Nz, l in 1:L, lp in 1:L, zj in 1:Nz
+            pz = Πz[zi, zj]
+            q, ql, ql2 = P[zi, l, lp] * pz, PL[zi, l, lp] * pz, PL2[zi, l, lp] * pz
+            a, b = S[zi, l], bm[zj, lp]
+            ea  = q * a + c * ql
+            m1 += ea; m2 += q * b
+            s11 += q * a^2 + 2 * a * c * ql + c^2 * ql2
+            s22 += q * (b^2 + bv[zj, lp])
+            s12 += ea * b
+        end
+        return (s12 - m1 * m2) / sqrt((s11 - m1^2) * (s22 - m2^2))
+    end
+    ES(l) = sum(Φ[:, l] .* (Ss[:, l] .+ (κ(meas.seda_grade) * c) .* mx[:, l])) / sum(Φ[:, l])
+    EZ(l) = sum(Φ[:, l] .* log.(z)) / sum(Φ[:, l])
+    Ex  = sum(w .* mx)
+    vxt = sum(w .* (vx .+ mx .^ 2)) - Ex^2
+    cSx = sum(w .* S .* mx) - sum(w .* S) * Ex
+    return (; score_gap = (ES(2) - ES(1)) / sdSs, score_gap_noQ = (EZ(2) - EZ(1)) / sdSs,
+              wage_slope = β[2], rho_pc = parent_child_pam(msk.g .== 2), rho_pc_all = parent_child_pam(trues(length(msk.w))),
+              c, sd_S = sd, wage_slope_ba = NaN, teacher_slope_ratio = NaN,
+              draw_share = c^2 * vxt / sd^2, cov_share = 2 * c * cSx / sd^2)
+end
+
+"""
     poverty_gap(ms, pov_rate, L) -> (; gap, share, line)
 
 Child-poverty validation (Table 4): children live with their parent in l′, and a
@@ -1528,6 +1677,8 @@ the `pov_rate` quantile of all adults' income. Returns the suburb-minus-city gap
 the poor share (in shares, not pp), the shares by l′ and the log income line.
 With the fertility shock (§3d of the model) `model_moments` passes the parents' sample (each point weighted by its
 children), so the line is the `pov_rate` quantile of the children's parents' income: `pov_rate` of the children are poor.
+With the housing sector's rent fund (model §7b, 2026-12-10) the income is still labour income without the dividend D y:
+the dividend is proportional to the same income, so the line moves with it and the poor shares are the same either way.
 """
 function poverty_gap(ms, pov_rate, L)
     line  = mquantile(ms, trues(length(ms.w)), (pov_rate,))[1]
@@ -1986,6 +2137,50 @@ function fertility_tilt(Φ, gr)
 end
 
 """
+    housing_moment_keys(sol; n = 400) -> NamedTuple
+
+The `model_moments` keys of the housing sector (model §7b, 2026-12-10), present only with the sector on (`housing_on`):
+validation outputs and the sector's levels, none a target (`HOUSING_TARGETS` of spatial_calibrate.jl lists the data rows).
+From `housing_stats` (../housing/housing.jl) and the solution's `housing_block`:
+- `housing_aH`, `housing_hmin`, `housing_rentfund` (1: the fund, 0: absentee owners), `housing_rent` (R by residence) and
+  `housing_rent_gap` = log(R₂/R₁);
+- `housing_share` = Σ R H / Σ Y′ (a ratio of aggregates over the adults; CE 0.258), `housing_share_sample` (the same from
+  the pseudo-sample), `housing_share_by_income` and `housing_share_t1`…`_t3`, the ratio within terciles of pre-tax income
+  (the tax base, without the dividend; CE 0.316, 0.272, 0.233), `housing_income_cuts`, `housing_share_r` by residence;
+- `housing_spend_mean`, `housing_spend_median`: mean and median housing spending R H per adult by residence, and
+  `housing_gap_mean`, `housing_gap_median` (suburb − city logs; data: median housing cost 0.1137), `housing_gap_mean_sample`;
+- `housing_stock` (H by residence: the residual stock at the given rents), `housing_adults` (adults by residence) and
+  `housing_stock_per_adult` = H/(adults C̄), in units of C̄ at R = 1; `housing_resid`, the largest |log H/stock|;
+- `housing_D` (the dividend per unit of taxable income; 0 with absentee owners), `housing_D_implied` (rents over the tax
+  base, the dividend that would pay them all out), `housing_fund_resid` ((Σ R H − D Σ base)/Σ R H; 1 with absentee owners);
+- `housing_mean_outlay` = (Σ Y′/Σ adults)/C̄, the mean outlay per adult in units of C̄; `housing_mean_spend` the same
+  for housing spending; `housing_floor_share` = Σ R hmin C̄ adults / Σ Y′, the floor's spending over the outlay (the
+  data's 0.0971: subsistence housing spending over mean spending per equivalent adult), and `housing_floor_share_R1` =
+  hmin C̄/(Σ Y′/Σ adults), the floor's quantity at R = 1 over the mean outlay.
+"""
+function housing_moment_keys(sol; n::Int = 400)
+    p  = sol.p
+    hs = housing_stats(sol; nq = 3, n)
+    hb = hasproperty(sol, :housing) ? sol.housing : housing_block(sol)
+    ad = hb.adults
+    outlay_pa = sum(hb.outlay) / sum(ad)
+    return (; housing_aH = p.aH, housing_hmin = p.hmin, housing_rentfund = p.rentfund ? 1.0 : 0.0,
+              housing_rent = copy(p.rent), housing_rent_gap = log(p.rent[2] / p.rent[1]),
+              housing_share = hs.share, housing_share_sample = hs.share_sample,
+              housing_share_by_income = hs.share_by_income, housing_share_t1 = hs.share_by_income[1],
+              housing_share_t2 = hs.share_by_income[2], housing_share_t3 = hs.share_by_income[3],
+              housing_income_cuts = hs.income_cuts, housing_share_r = hs.share_r,
+              housing_spend_mean = hs.spend_mean, housing_spend_median = hs.spend_median,
+              housing_gap_mean = hs.gap_mean, housing_gap_median = hs.gap_median, housing_gap_mean_sample = hs.gap_mean_sample,
+              housing_stock = copy(hs.stock), housing_adults = copy(ad), housing_stock_per_adult = hs.stock ./ (ad .* p.Cbar),
+              housing_resid = maximum(abs, hs.resid),
+              housing_D = hs.D, housing_D_implied = hs.D_implied, housing_fund_resid = hb.fund_resid,
+              housing_mean_outlay = outlay_pa / p.Cbar, housing_mean_spend = sum(hb.spend) / sum(ad) / p.Cbar,
+              housing_floor_share = sum(p.rent .* p.hmin .* p.Cbar .* ad) / sum(hb.outlay),
+              housing_floor_share_R1 = p.hmin * p.Cbar / outlay_pa)
+end
+
+"""
     model_moments(sol, meas = Measurement(); hh_tol = 1e-7, hh_maxit = 1000) -> NamedTuple
 
 Targeted moments (§2), in the order of the note's table:
@@ -2186,6 +2381,21 @@ its meaning with Q = Q̄ (the geometric-mean quality); the moments built on scor
 the sorting decomposition and the argmax probabilities take the teacher draw into account (`ability_moments`,
 `composition_stats`, `teacher_sorting_stats`, `sorting_moments`, `micro_sample`), and `gap_logQ_teach_quality` is β Δμ
 (`sorting_moments`).
+
+Assortative assignment within a location (PAM, 2026-11-18; a CCS solution of `solve_ge_pam`, whose grid is a `PamGrid`,
+`pam_on`): every key keeps its definition, with each student's teacher drawn from the rule of her cell (l, z_i). The cell
+integrals see the cells' rules through `choice_maps`; `micro_sample` (hence the wage and income quantiles, the
+composition and draw-composition keys), `ability_moments` (`ability_moments_pam`: scores, `wage_slope`, `rho_pc`,
+`score_gap`), `quality_value` (the pooled rule by ability node) and `ccs_max_abs_x` have PAM branches. The PAM keys are
+appended last, only with a PamGrid (`pam_moment_keys`: `pam`, `pam_varrho`, the realised within-location correlation and
+slope of the student's ln z and her teacher's x, the cells' max |x|, the fixed-point residuals). The audit of every key
+is in runs/pam-20261118/LOG.md.
+
+The housing sector (model §7b, 2026-12-10; `aH` > 0 or `hmin` > 0): every key keeps its definition. C is the supernumerary
+outlay, which contains the Cobb–Douglas housing spending; the WTP denominators add the floor's cost (`outlay_addback`);
+the income moments are labour income without the fund's dividend, which would leave them unchanged (it is proportional to
+that income). The housing keys (`housing_moment_keys`: shares, spending gaps, rents, stocks, D, the floor's share of the
+outlay) are appended last, only with the sector on.
 """
 function model_moments(sol, meas::Measurement = Measurement(); hh_tol = 1e-7, hh_maxit = 1000)
     (; Φ, πbar, gr, p) = sol
@@ -2254,6 +2464,10 @@ function model_moments(sol, meas::Measurement = Measurement(); hh_tol = 1e-7, hh
     # draws by residence (`ccs_draw_composition`), also only with the switch
     ccsm = p.ccs ? (; ccs_moments(sol, qv)..., ccs_score_draw_share = ab.draw_share,
                       ccs_draw_composition(sol, ms, hpg)...) : (;)
+    # 2026-11-18: the keys of assortative assignment (PAM), only with a PamGrid (`pam_moment_keys`)
+    pamm = pam_on(gr) ? pam_moment_keys(sol, ab) : (;)
+    # 2026-12-10: the housing sector's keys (model §7b), only with the sector on (`housing_moment_keys`)
+    hsm = housing_on(p) ? housing_moment_keys(sol) : (;)
 
     return (;
         male_teach_share   = sum(st.nT[1, :]) / sum(st.nT[1, :] .+ st.nO[1, :]),
@@ -2338,7 +2552,7 @@ function model_moments(sol, meas::Measurement = Measurement(); hh_tol = 1e-7, hh
         move_rate_by_own_z = mz.move, c2s_by_own_z = mz.c2s, s2c_by_own_z = mz.s2c,
         teacher_shadow_b = p.split ? p.BT[2] - p.BT[1] : NaN, mean_log_yhat = mean_predicted_log_income(sol),
         cfr_rho = meas.cfr_rho, cfr_sd_eff = cfr.sd_eff, lyT_fixed = p.lyT_fixed,
-        tsm..., ccsm...)
+        tsm..., ccsm..., pamm..., hsm...)
 end
 
 """
@@ -2369,12 +2583,74 @@ function ccs_moments(sol, qv)
         throw(ArgumentError("p.ccs is on but the solution has no `ccs` field: pass a solution of `solve_ge` under CCS"))
     cc = sol.ccs
     wz = vec(sum(Φ; dims = 2))
+    xmax = maximum(maximum(abs, x) for x in cc.x)
+    # PAM (2026-11-18): the grid must also cover the cells' rules, which reach further into the tails of the teacher law
+    pam_on(sol.gr) && (xmax = max(xmax, maximum(maximum(abs, r.x) for cl in sol.gr.ccs.cell for r in cl)))
     return (; ccs = 1.0, ccs_draws = Float64(p.ccs_draws), ccs_nq = Float64(p.ccs_nq), ccs_rho = p.ccs_rho,
               ccs_sd_logq = collect(Float64, cc.sd), ccs_lQeff_gap = cc.lQeff .- cc.lQT_now,
               class_size = collect(Float64, cc.N), class_size_sd = 0.0,
               dLambda_geo = qv.dΛ_geo, dLambda_geo_mean = dot(qv.dΛ_geo, wz) / sum(Φ),
               dLambda_disp = qv.dΛ_disp, dLambda_disp_mean = dot(qv.dΛ_disp, wz) / sum(Φ),
-              ccs_max_abs_x = maximum(maximum(abs, x) for x in cc.x), ccs_pad = Float64(cc.pad))   # 2026-11-02
+              ccs_max_abs_x = xmax, ccs_pad = Float64(cc.pad))   # 2026-11-02
+end
+
+"""
+    pam_moment_keys(sol, ab) -> NamedTuple
+
+The `model_moments` keys of assortative assignment (PAM, 2026-11-18; present only with `pam_on(sol.gr)`, a solution of
+`solve_ge_pam`; `ab` = `ability_moments`). With x = ln r = β (ln h_eff − μ_l) the student's own-teacher deviation and the
+cells' rules R_{l,i} (mean mx, variance vx):
+- `pam` = 1 and `pam_varrho` = ϱ, the copula correlation between the student's rank in z and her teacher's rank in
+  ln h_eff among the students and teachers of her school location;
+- `pam_corr_z_x`: the realised correlation of ln z and x within locations, pooled (deviations from each location's
+  student means, weights Φ; the within-cell variance vx counts): with Nz Rouwenhorst nodes and the random tie-break
+  inside a node it is well below ϱ, and it is the correlation of ln z with the teacher's ln h_eff as well (x is linear in
+  it); `pam_corr_z_x_l` by location;
+- `pam_slope_x_z`: the within-location slope of x on ln z per SD of ln z (s_z = `logz_sd`), and `pam_slope_lnh_z` = that
+  slope / β, in ln h_eff of the teacher per SD of the student's ln z;
+- `pam_sd_x_l`: SD of x among the students of l from the cells (= SD of β ln h_eff among l's teachers by the balance of
+  the assignment; compare `ccs_sd_logq`, the location rule's); `pam_mean_x_l`: their mean of x (0 by balance);
+- `pam_max_abs_x`: max |x| over the nodes of the cells' rules (the grid pad `ccs_pad` must cover it; `ccs_max_abs_x`
+  is the max over the location and cell rules);
+- `pam_score_draw_share`, `pam_score_cov_share`: `ability_moments`' draw share c² Var(x)/sd_S² and the covariance share
+  2c Cov(S, x)/sd_S²;
+- the fixed point at the returned solution (`solve_ge_pam`'s `pam` field): `pam_rule_gap` (the cells' rules implied now
+  against the grid's), `pam_lQT_gap`, `pam_err`, `pam_iterations`, `pam_order_flips` (iterations at which a cell rule
+  changed its number of nodes), `pam_balance_mean_max`, `pam_balance_var_max` (max over locations of |mean of x| and of
+  the relative gap of the cells' second moment to β² Var(ln h_eff), the histogram's balance residuals) and
+  `pam_hist_var_gap_max` (the teacher histogram's variance against `ccs_teacher_moments`).
+"""
+function pam_moment_keys(sol, ab)
+    (; Φ, gr, p) = sol
+    (; Nz, L, z) = gr
+    hasproperty(sol, :pam) ||
+        throw(ArgumentError("the grid is a PamGrid but the solution has no `pam` field: pass a solution of `solve_ge_pam`"))
+    P = sol.pam
+    (; mx, vx) = pam_cell_moments(gr)
+    lz = log.(z)
+    S  = vec(sum(Φ; dims = 1))
+    mz = [dot(Φ[:, l], lz) / S[l] for l in 1:L]
+    mxl = [dot(Φ[:, l], mx[:, l]) / S[l] for l in 1:L]
+    cov_l = [dot(Φ[:, l], (lz .- mz[l]) .* (mx[:, l] .- mxl[l])) for l in 1:L]           # mass-weighted sums
+    vz_l  = [dot(Φ[:, l], (lz .- mz[l]) .^ 2) for l in 1:L]
+    vx_l  = [dot(Φ[:, l], vx[:, l] .+ (mx[:, l] .- mxl[l]) .^ 2) for l in 1:L]
+    corr(a, b, c) = (d = sqrt(b * c); d > 0 ? a / d : NaN)
+    sz = logz_sd(sol)
+    slope = sum(vz_l) > 0 ? sum(cov_l) / sum(vz_l) * sz : NaN
+    bal = [b for b in P.balance if b !== nothing]
+    hc  = [h for h in P.hist_check if h !== nothing]
+    return (; pam = 1.0, pam_varrho = Float64(P.ϱ),
+              pam_corr_z_x = corr(sum(cov_l), sum(vz_l), sum(vx_l)),
+              pam_corr_z_x_l = [corr(cov_l[l], vz_l[l], vx_l[l]) for l in 1:L],
+              pam_slope_x_z = slope, pam_slope_lnh_z = p.β > 0 ? slope / p.β : NaN,
+              pam_sd_x_l = sqrt.(max.(vx_l ./ S, 0.0)), pam_mean_x_l = mxl,
+              pam_max_abs_x = maximum(maximum(abs, r.x) for cl in gr.ccs.cell for r in cl),
+              pam_score_draw_share = ab.draw_share, pam_score_cov_share = ab.cov_share,
+              pam_rule_gap = P.rule_gap, pam_lQT_gap = P.lQT_gap, pam_err = Float64(P.err), pam_iterations = Float64(P.it),
+              pam_order_flips = Float64(P.nflip),
+              pam_balance_mean_max = isempty(bal) ? NaN : maximum(abs(b.mean) for b in bal),
+              pam_balance_var_max = isempty(bal) ? NaN : maximum(abs(b.var_rel) for b in bal),
+              pam_hist_var_gap_max = isempty(hc) ? NaN : maximum(abs(h.var_pairs) for h in hc))
 end
 
 """
@@ -2395,6 +2671,8 @@ only with `p.ccs` (`model_moments`):
   quality removed, k log Q̄_birth (`gr.Q`, Q̄ times the peer factor; k as in `composition_stats`), so that the worker's own
   draw stays in it: the composition part of the earnings gap including draw luck. `gap_meanlog_mkt_Qadj` removes
   k (log Q̄_birth + ln r), so the difference of the two is the gap in the market workers' mean k ln r.
+Under assortative assignment (PAM, 2026-11-18) the draws of `ms` are the cells' and the draw is not independent of z: the
+residents' mean draws then also differ through the ability composition of each location's adults. The keys are the same.
 """
 function ccs_draw_composition(sol, ms, hpgrp::Int)
     (; gr, p) = sol

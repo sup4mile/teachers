@@ -128,7 +128,8 @@ function solve(p; nz = 121, nξ = 41, nϵ = 161, damp = 0.5, tol = 1e-9, maxit =
                 b1 += 1
             end
             lo = cdfx[b1]; hi = cdfx[b1+1]
-            Qn[g] = x0 + dx * (b1 - 1 + (hi > lo ? clamp((u - lo) / (hi - lo), 0.0, 1.0) : 0.0))
+            # the mass at a grid point stands for values within half a step on either side, so cdfx is the CDF half a step up
+            Qn[g] = x0 + dx * (b1 - 0.5 + (hi > lo ? clamp((u - lo) / (hi - lo), 0.0, 1.0) : 0.0))
         end
         lNn = -log(nT)
         # 4. damped update

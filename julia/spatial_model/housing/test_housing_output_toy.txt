@@ -1,0 +1,173 @@
+test_housing.jl, groups toy; 172 checks, 0 failed
+[ok] toy   a    plain         sector off = pre-housing code, bit for bit (converged true, 42 iterations) true
+[ok] toy   b    plain         aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    plain           stocks residual: clearing residual; iterations 41 vs 42 without 0.00e+00
+[ok] toy   b    plain           aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    plain         aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    plain           node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    plain         fixed stocks, cold start: max |Δ log R| vs benchmark (42 iterations; benchmark 41) 3.12e-10
+[ok] toy   d    plain           clearing residual max |log(H/stock)|; max |Δ| of the solution 2.29e-10; 1.21e-10
+[ok] toy   d    plain         fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (44 iterations; benchmark 41) 1.91e-10
+[ok] toy   d    plain           clearing residual max |log(H/stock)|; max |Δ| of the solution 1.26e-10; 8.22e-11
+[ok] toy   d    plain         B₂ + 0.05: Δ log(R₂/R₁) given rents / fixed stocks / elastic [1.93, 2.69] 0.00000 / 0.11372 / 0.06502
+[ok] toy   d    plain           Δ suburban share of adult residents, same order              0.07680 / 0.02231 / 0.04632
+[ok] toy   d    plain           Δ log R by location, fixed stocks; elastic                   (-0.065221, 0.048502); (-0.042246, 0.022776)
+[ok] toy   e    plain         fund, given rents: D; (ΣRH − D Σ base)/ΣRH (41 iterations)     0.245478; 9.87e-12
+[ok] toy   e    plain           school budget max |t·base − wage bill|/wage bill; node budgets max gap 8.11e-11; 1.11e-16
+[ok] toy   e    plain         fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (43 iterations) 9.24e-11
+[ok] toy   e    plain           D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 3.00e-10
+[ok] toy   e    plain           verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.19e-02
+[ok] toy   f    plain         housing_stats: aggregate share, sample − quadrature; by income tercile -1.21e-07; (0.309875, 0.297232, 0.285850)
+[ok] toy   a    pres+csub     sector off = pre-housing code, bit for bit (converged true, 42 iterations) true
+[ok] toy   b    pres+csub     aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    pres+csub       stocks residual: clearing residual; iterations 41 vs 42 without 0.00e+00
+[ok] toy   b    pres+csub       aggregate housing share ΣRH/ΣY′ − aH (csub > 0: below aH)    -1.33e-02
+[ok] toy   c    pres+csub     aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 1.78e-15
+[ok] toy   c    pres+csub       node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    pres+csub     fixed stocks, cold start: max |Δ log R| vs benchmark (43 iterations; benchmark 41) 1.16e-10
+[ok] toy   d    pres+csub       clearing residual max |log(H/stock)|; max |Δ| of the solution 2.29e-11; 1.96e-10
+[ok] toy   d    pres+csub     fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (42 iterations; benchmark 41) 2.05e-10
+[ok] toy   d    pres+csub       clearing residual max |log(H/stock)|; max |Δ| of the solution 1.15e-10; 9.81e-11
+[ok] toy   e    pres+csub     fund, given rents: D; (ΣRH − D Σ base)/ΣRH (41 iterations)     0.233071; -2.32e-11
+[ok] toy   e    pres+csub       school budget max |t·base − wage bill|/wage bill; node budgets max gap 7.03e-11; 1.11e-16
+[ok] toy   e    pres+csub     fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (47 iterations) 4.36e-10
+[ok] toy   e    pres+csub       D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 2.93e-10
+[ok] toy   e    pres+csub       verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.23e-02
+[ok] toy   f    pres+csub     housing_stats: aggregate share, sample − quadrature; by income tercile 9.94e-08; (0.291708, 0.284082, 0.276070)
+[ok] toy   a    schedT        sector off = pre-housing code, bit for bit (converged true, 42 iterations) true
+[ok] toy   b    schedT        aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    schedT          stocks residual: clearing residual; iterations 41 vs 42 without 0.00e+00
+[ok] toy   b    schedT          aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    schedT        aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    schedT          node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    schedT        fixed stocks, cold start: max |Δ log R| vs benchmark (45 iterations; benchmark 41) 6.78e-11
+[ok] toy   d    schedT          clearing residual max |log(H/stock)|; max |Δ| of the solution 6.41e-11; 6.05e-10
+[ok] toy   d    schedT        fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (45 iterations; benchmark 41) 8.23e-11
+[ok] toy   d    schedT          clearing residual max |log(H/stock)|; max |Δ| of the solution 5.31e-11; 6.02e-10
+[ok] toy   e    schedT        fund, given rents: D; (ΣRH − D Σ base)/ΣRH (41 iterations)     0.257761; -1.57e-11
+[ok] toy   e    schedT          school budget max |t·base − wage bill|/wage bill; node budgets max gap 6.72e-11; 1.11e-16
+[ok] toy   e    schedT        fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (43 iterations) 5.72e-10
+[ok] toy   e    schedT          D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 1.44e-10
+[ok] toy   e    schedT          verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.18e-02
+[ok] toy   f    schedT        housing_stats: aggregate share, sample − quadrature; by income tercile -1.33e-07; (0.313304, 0.299600, 0.287687)
+[ok] toy   a    split         sector off = pre-housing code, bit for bit (converged true, 71 iterations) true
+[ok] toy   b    split         aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    split           stocks residual: clearing residual; iterations 70 vs 71 without 0.00e+00
+[ok] toy   b    split           aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    split         aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    split           node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    split         fixed stocks, cold start: max |Δ log R| vs benchmark (49 iterations; benchmark 87) 4.42e-10
+[ok] toy   d    split           clearing residual max |log(H/stock)|; max |Δ| of the solution 3.89e-10; 6.87e-10
+[ok] toy   d    split         fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (62 iterations; benchmark 87) 1.19e-10
+[ok] toy   d    split           clearing residual max |log(H/stock)|; max |Δ| of the solution 5.77e-10; 1.08e-09
+[ok] toy   d    split         B₂ + 0.05: Δ log(R₂/R₁) given rents / fixed stocks / elastic [1.93, 2.69] 0.00000 / 0.11778 / 0.07009
+[ok] toy   d    split           Δ suburban share of adult residents, same order              0.08865 / 0.02266 / 0.05014
+[ok] toy   d    split           Δ log R by location, fixed stocks; elastic                   (-0.065717, 0.052062); (-0.044552, 0.025543)
+[ok] toy   e    split         fund, given rents: D; (ΣRH − D Σ base)/ΣRH (85 iterations)     0.238668; -1.30e-11
+[ok] toy   e    split           school budget max |t·base − wage bill|/wage bill; node budgets max gap 3.46e-10; 1.11e-16
+[ok] toy   e    split         fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (61 iterations) 4.70e-10
+[ok] toy   e    split           D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 5.10e-11
+[ok] toy   e    split           verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.17e-02
+[ok] toy   f    split         housing_stats: aggregate share, sample − quadrature; by income tercile 8.62e-10; (0.313460, 0.298842, 0.285125)
+[ok] toy   a    split+fte     sector off = pre-housing code, bit for bit (converged true, 80 iterations) true
+[ok] toy   b    split+fte     aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    split+fte       stocks residual: clearing residual; iterations 80 vs 80 without 0.00e+00
+[ok] toy   b    split+fte       aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    split+fte     aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    split+fte       node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    split+fte     fixed stocks, cold start: max |Δ log R| vs benchmark (83 iterations; benchmark 72) 4.19e-10
+[ok] toy   d    split+fte       clearing residual max |log(H/stock)|; max |Δ| of the solution 1.54e-10; 4.98e-10
+[ok] toy   d    split+fte     fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (71 iterations; benchmark 72) 5.82e-10
+[ok] toy   d    split+fte       clearing residual max |log(H/stock)|; max |Δ| of the solution 3.09e-10; 6.23e-10
+[ok] toy   e    split+fte     fund, given rents: D; (ΣRH − D Σ base)/ΣRH (108 iterations)    0.272162; 8.19e-12
+[ok] toy   e    split+fte       school budget max |t·base − wage bill|/wage bill; node budgets max gap 2.55e-10; 1.11e-16
+[ok] toy   e    split+fte     fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (89 iterations) 3.10e-10
+[ok] toy   e    split+fte       D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 6.80e-10
+[ok] toy   e    split+fte       verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.24e-02
+[ok] toy   f    split+fte     housing_stats: aggregate share, sample − quadrature; by income tercile -1.41e-07; (0.321918, 0.308201, 0.296138)
+[ok] toy   a    pkid          sector off = pre-housing code, bit for bit (converged true, 41 iterations) true
+[ok] toy   b    pkid          aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    pkid            stocks residual: clearing residual; iterations 41 vs 41 without 0.00e+00
+[ok] toy   b    pkid            aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    pkid          aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    pkid            node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    pkid          fixed stocks, cold start: max |Δ log R| vs benchmark (42 iterations; benchmark 41) 1.64e-10
+[ok] toy   d    pkid            clearing residual max |log(H/stock)|; max |Δ| of the solution 2.19e-10; 3.22e-10
+[ok] toy   d    pkid          fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (41 iterations; benchmark 41) 1.04e-10
+[ok] toy   d    pkid            clearing residual max |log(H/stock)|; max |Δ| of the solution 1.34e-10; 4.41e-10
+[ok] toy   e    pkid          fund, given rents: D; (ΣRH − D Σ base)/ΣRH (42 iterations)     0.247007; -5.78e-11
+[ok] toy   e    pkid            school budget max |t·base − wage bill|/wage bill; node budgets max gap 1.44e-10; 2.22e-16
+[ok] toy   e    pkid          fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (47 iterations) 5.24e-10
+[ok] toy   e    pkid            D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 1.94e-11
+[ok] toy   e    pkid            verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.20e-02
+[ok] toy   f    pkid          housing_stats: aggregate share, sample − quadrature; by income tercile -5.98e-08; (0.309544, 0.297440, 0.286312)
+[ok] toy   a    pkid_z        sector off = pre-housing code, bit for bit (converged true, 41 iterations) true
+[ok] toy   b    pkid_z        aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    pkid_z          stocks residual: clearing residual; iterations 41 vs 41 without 0.00e+00
+[ok] toy   b    pkid_z          aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    pkid_z        aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    pkid_z          node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    pkid_z        fixed stocks, cold start: max |Δ log R| vs benchmark (43 iterations; benchmark 41) 2.95e-10
+[ok] toy   d    pkid_z          clearing residual max |log(H/stock)|; max |Δ| of the solution 2.91e-10; 3.83e-10
+[ok] toy   d    pkid_z        fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (45 iterations; benchmark 41) 1.87e-10
+[ok] toy   d    pkid_z          clearing residual max |log(H/stock)|; max |Δ| of the solution 2.34e-10; 1.30e-10
+[ok] toy   e    pkid_z        fund, given rents: D; (ΣRH − D Σ base)/ΣRH (41 iterations)     0.248418; -4.11e-11
+[ok] toy   e    pkid_z          school budget max |t·base − wage bill|/wage bill; node budgets max gap 2.11e-10; 1.11e-16
+[ok] toy   e    pkid_z        fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (46 iterations) 4.93e-10
+[ok] toy   e    pkid_z          D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 7.86e-11
+[ok] toy   e    pkid_z          verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.17e-02
+[ok] toy   f    pkid_z        housing_stats: aggregate share, sample − quadrature; by income tercile -1.10e-07; (0.304917, 0.293261, 0.283802)
+[ok] toy   a    college       sector off = pre-housing code, bit for bit (converged true, 43 iterations) true
+[ok] toy   b    college       aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    college         stocks residual: clearing residual; iterations 42 vs 43 without 0.00e+00
+[ok] toy   b    college         aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    college       aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    college         node budgets with the floor: max gap                         2.22e-16
+[ok] toy   d    college       fixed stocks, cold start: max |Δ log R| vs benchmark (44 iterations; benchmark 42) 2.90e-10
+[ok] toy   d    college         clearing residual max |log(H/stock)|; max |Δ| of the solution 2.59e-10; 1.06e-10
+[ok] toy   d    college       fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (44 iterations; benchmark 42) 3.98e-10
+[ok] toy   d    college         clearing residual max |log(H/stock)|; max |Δ| of the solution 3.66e-10; 1.81e-10
+[ok] toy   e    college       fund, given rents: D; (ΣRH − D Σ base)/ΣRH (43 iterations)     0.256144; 2.08e-12
+[ok] toy   e    college         school budget max |t·base − wage bill|/wage bill; node budgets max gap 2.46e-11; 2.22e-16
+[ok] toy   e    college       fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (44 iterations) 4.96e-10
+[ok] toy   e    college         D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 4.17e-11
+[ok] toy   e    college         verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.17e-02
+[ok] toy   f    college       housing_stats: aggregate share, sample − quadrature; by income tercile -1.88e-07; (0.306911, 0.289745, 0.277796)
+[ok] toy   a    ccs           sector off = pre-housing code, bit for bit (converged true, 38 iterations) true
+[ok] toy   b    ccs           aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    ccs             stocks residual: clearing residual; iterations 38 vs 38 without 0.00e+00
+[ok] toy   b    ccs             aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    ccs           aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    ccs             node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    ccs           fixed stocks, cold start: max |Δ log R| vs benchmark (39 iterations; benchmark 38) 5.92e-11
+[ok] toy   d    ccs             clearing residual max |log(H/stock)|; max |Δ| of the solution 2.43e-11; 4.54e-10
+[ok] toy   d    ccs           fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (39 iterations; benchmark 38) 1.07e-10
+[ok] toy   d    ccs             clearing residual max |log(H/stock)|; max |Δ| of the solution 3.57e-11; 5.28e-10
+[ok] toy   e    ccs           fund, given rents: D; (ΣRH − D Σ base)/ΣRH (38 iterations)     0.245427; -4.39e-11
+[ok] toy   e    ccs             school budget max |t·base − wage bill|/wage bill; node budgets max gap 7.64e-11; 1.11e-16
+[ok] toy   e    ccs           fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (42 iterations) 5.90e-10
+[ok] toy   e    ccs             D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 1.64e-10
+[ok] toy   e    ccs             verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.19e-02
+[ok] toy   f    ccs           housing_stats: aggregate share, sample − quadrature; by income tercile -1.53e-07; (0.310177, 0.297335, 0.285810)
+[ok] toy   a    peers         sector off = pre-housing code, bit for bit (converged true, 42 iterations) true
+[ok] toy   b    peers         aH = 0.25, R = (1.100000, 1.215688): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] toy   b    peers           stocks residual: clearing residual; iterations 41 vs 42 without 0.00e+00
+[ok] toy   b    peers           aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] toy   c    peers         aH = 0.25, hmin = 0.05: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] toy   c    peers           node budgets with the floor: max gap                         1.11e-16
+[ok] toy   d    peers         fixed stocks, cold start: max |Δ log R| vs benchmark (49 iterations; benchmark 41) 1.42e-10
+[ok] toy   d    peers           clearing residual max |log(H/stock)|; max |Δ| of the solution 1.06e-10; 5.67e-10
+[ok] toy   d    peers         fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (49 iterations; benchmark 41) 3.24e-10
+[ok] toy   d    peers           clearing residual max |log(H/stock)|; max |Δ| of the solution 3.09e-10; 7.79e-10
+[ok] toy   e    peers         fund, given rents: D; (ΣRH − D Σ base)/ΣRH (42 iterations)     0.245300; 4.65e-12
+[ok] toy   e    peers           school budget max |t·base − wage bill|/wage bill; node budgets max gap 1.62e-11; 1.11e-16
+[ok] toy   e    peers         fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (46 iterations) 5.97e-10
+[ok] toy   e    peers           D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 1.63e-10
+[ok] toy   e    peers           verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.18e-02
+[ok] toy   f    peers         housing_stats: aggregate share, sample − quadrature; by income tercile -1.28e-07; (0.310079, 0.296834, 0.285329)
+[ok] toy   g    refusals      hsupply = :stock without stocks is refused                     
+[ok] toy   g    refusals      hsupply = :stock with aH = 0 is refused                        
+[ok] toy   g    refusals      rentfund without the sector is refused                         
+[ok] toy   g    refusals      a dividend (hdiv > 0) without the sector is refused            
+[ok] toy   g    refusals      a nonpositive rent is refused                                  
+[ok] toy   g    refusals      assignment solver refuses the fund and stock clearing, accepts given rents 

@@ -1,79 +1,25 @@
 # Spatial calibration log
 
-Companion to [spatial_calibration.md](spatial_calibration.md): target definitions, evidence mappings, validation and next experiments. Tables 1–5 retain their original numbering.
+[Overview](README.md) · [Calibration tables](spatial_calibration.md) · [Saved evidence](runs/README.md) · [Run instructions](slurm/README.md)
+
+## Guide to the log
+
+| Question | Section |
+| --- | --- |
+| How well does the baseline fit? | [September estimates and numerical checks](#exactly-identified-fit-2026-09-29-the-baseline) · [Known issues](#known-issues-at-the-current-fit) |
+| Where do the numbers come from? | [1. External inputs and first stage](#1-external-inputs) · [2. Targets and validation](#2-internal-calibration) · [3. Evidence and model counterparts](#3-mapping-evidence-to-model-objects) |
+| What changed across specifications? | [4. Estimation and experiments by date](#4-estimation-and-sensitivity) · [Table 5 sensitivity panel](#table-5-sensitivity-panel) |
+| Which decisions still apply? | [Baseline and scope](#baseline-and-scope) · [5. Decisions and plans](#5-to-do) · [Outstanding work](#outstanding-work) |
+
+## Baseline and scope
 
 **Current mechanism adoption scope (2026-10-19).** Only six additional mechanisms are eligible for adoption: residence/workplace separation with commuting, local housing costs, fertility/parenthood shocks, education-based teacher salary schedules, teacher education/licensure requirements, and peer effects. The first-pass 2026-09-29 exact calibration remains the baseline. This narrows the earlier development plans; it adopts no extension, parameterization or fitted candidate. All other added mechanisms remain outside the current adoption scope. [Decision and rationale](#mechanism-adoption-scope-2026-10-19).
 
 **Baseline policy (2026-10-18).** Keep the first-pass standard calibration as the baseline until the authors decide otherwise: the exactly identified 2026-09-29 fit in [`runs/exact-polish-base/`](runs/exact-polish-base/), recorded in the first-pass commit `d88afb4` (2026-09-30). Preserve its specification, fitted parameters, inputs, targets and untargeted validation outcomes. Alternative fits and development-candidate selections remain experimental. Passing acceptance criteria or improving a score is evidence for review, not permission to replace the baseline. A change requires convincing evidence and an explicit decision by the authors; this instruction takes precedence over earlier development plans and adoption language in this log.
 
-**Model spec restored (2026-10-18).** [`spatial_teachers_model_eps0.md`](../../../notes/spatial_teachers_model_eps0.md) is restored byte-for-byte from `d88afb4`; its content is identical to `c87c113` (2026-07-28) and the September 28 calibration-infrastructure commit `bc080f7`. Keep this spec unchanged until model changes are supported with confidence and explicitly approved by the authors. Record experiments in calibration or separate experimental notes. The four pre-edit documentation files, including the spec's uncommitted October additions, are preserved and hash-verified in [`runs/_code/baseline-policy-20261018/`](runs/_code/baseline-policy-20261018/README.md). Existing code, fitted results and run directories are unchanged; no model jobs were launched.
+**Model spec restored (2026-10-18).** [`spatial_teachers_model_eps0.md`](../../../notes/spatial_teachers_model_eps0.md) is restored byte-for-byte from `d88afb4`; its content is identical to `c87c113` (2026-07-28) and the September 28 calibration-infrastructure commit `bc080f7`. Keep this spec unchanged until model changes are supported with confidence and explicitly approved by the authors. Record experiments in calibration or separate experimental notes. The four pre-edit documentation files, including the spec's uncommitted October additions, are preserved and hash-verified in `runs/_code/baseline-policy-20261018/`. Existing code, fitted results and run directories are unchanged; no model jobs were launched.
 
-**Current baseline:** the exactly identified 2026-09-29 fit above. The October experiments leave it unchanged; their extensions are diagnostic prototypes, not an adopted specification. The log-shock solver correction supersedes all earlier equilibrium results; the outside-equilibrium first stage is unaffected. Verification below refers to saved runs, not new estimation during this documentation update.
-
-**Experimental direction (2026-10-16; historical, subject to the 2026-10-19 adoption scope and 2026-10-18 baseline policy above):** the latest recommendations are provisionally accepted, conditional on preserving previous work, with an explicit preference for simplicity and skepticism about college choice and licensure as large departures from the earlier model. Begin with measurement comparisons and re-scoring, then isolate teacher-quality sorting and test minimal changes. Keep richer extensions as benchmarks and compare simpler alternatives; no extension is mandatory merely because it improved past fit. The [accepted preferences and next sequence](#accepted-preferences-and-next-sequence-2026-10-16) qualify the October 15 plan within this experimental scope. No baseline has been replaced and B1 remains sealed.
-
-**Fertility shock (2026-10-18; done; [§4](#fertility-shock-2026-10-18)).** A binary child shock was built as the switch `Params.pkid`: it is drawn with the location taste shock and multiplies the altruism term, and P(child) = 0.802, the NLSY79 completed-fertility rate. The September problem was then re-estimated.
-- *Fit.* It fits exactly again (criterion 7.5e−17) and passes the grid, multistart and identification checks.
-- *Effect.* The shock is nearly neutral. λ rises by 1/0.802 (0.125 → 0.155) to restore the all-household WTP target. Every other parameter moves by at most 1.1e−4, and every target and validation outcome by at most 3e−4.
-- *Why.* The childless live almost exactly where parents do, because school quality is worth about 5e−4 utils against σν = 0.25.
-- *Development candidate.* The same holds there (S_1015 114.7 against 114.6).
-- *Baseline.* Unchanged; the model spec note is not edited.
-
-**Ability-graded fertility shock (2026-10-18b; done; [§4](#ability-graded-fertility-shock-2026-10-18b)).** P(child) was made to depend on ability, to reflect children as a normal good. The switch is `Params.pkid_z`, the logit slope per ability SD, with the mean held at 0.802 and 1/0.802 children per parent. The September problem and the development candidate were then re-estimated at three slopes.
-- *Evidence.* In the NLSY79 cross-section, P(ever a child) falls with latent AFQT: −2.4 pp per SD, a logit slope of −0.15. The fall comes from women; for men the slope is flat. Own earnings net of AFQT raise men's probability (+9.9 pp per log point) and lower women's (−7.7). The normal-good finding is a causal income effect, which the cross-section confounds with the price of time. Slopes run: −0.15 (the data), +0.15 (normal good) and +0.5 (a strong bound).
-- *Baseline.* All three refits are exact. At ±0.15, λ moves by 1.7%, r_m by 1.2% and log κ̃ by 0.004; every other parameter moves by at most 7e−4. Every untargeted moment outside the first stage moves by at most 0.03 SE. The first-stage mother–child ρ moves −0.07 SE at ±0.15 and −0.74 SE at +0.5.
-- *Development candidate.* Income sorting gives the richer suburb more (or fewer) children per adult, and low mobility accumulates that into population. ΔB absorbs it: ±0.004, and −0.014 at +0.5. S_1015 is 114.6–116.3, against 114.7.
-- *Reading.* The gradient changes who the children are, not where adults live, so the calibration is unchanged at the supported slopes. The baseline and the spec note are unchanged.
-
-**Factorial round (2026-10-19; done; [§4](#factorial-round-the-six-eligible-mechanisms-in-every-combination-2026-10-19)).** All 64 combinations of the six eligible mechanisms were refitted exactly at Nz = 9, with externally fixed magnitudes and every scored moment untargeted. The schedule needed a new switch for the model without college, `Params.schedT`.
-- *Best fit.* Housing cost + salary schedule (HS): S13 364 against the baseline's 864. The schedule fixes teacher schooling and most of the pay gap, and the housing charge offsets the suburban over-staffing that follows. Licensure substitutes for the schedule (HL 398). Fertility and peers add nothing (≤ 3 points).
-- *Sorting on income.* No combination reaches a third of the data's income-sorting gaps. Commuting gives the most (CHS: 32%), but mostly through school quality in over-staffed suburban schools (growth z +12 to +16). The composition part is at most 0.013 log points, and children's ability gap at most 0.009 SD.
-- *The housing charge.* It is the only mechanism that sorts by composition, and the effect rises with the charge (Q-adjusted gap 0.025 at r_p = 0.035, 0.054 at 0.058). It sorts on income draws, not ability.
-- *Baseline.* Unchanged; adoption remains the authors' decision.
-
-**Peer-effect strength and specification (2026-10-25; done; [§4](#peer-effect-strength-and-specification-2026-10-25)).** The peer effect was made much stronger and given three alternative inputs: the total ability of a location's students, and the mean or total human capital of its adults. The switches are `Params.peer_input` and `Params.peer_total`, off by default. Every case was refitted exactly to the September targets.
-- *Strength.* No multiple equilibria were found up to ψa = 64, and no stationary equilibrium at 128. At the baseline the peer effect amplifies a slight reverse ability sorting, so every sorting moment worsens (S13 864 → 1263 at ψa 64). Under HS the sign flips: HS + A at ψa 32 scores 335.6 against 364.1, through the sorting, score and staffing moments, with growth worse.
-- *Total ability.* It adds ψa times the pupils' log gap to Δlog Q, a quality gap created by enrollment. Income sorting reaches SI 0.50 at ψa 1, partly by income composition (Q-adjusted wage gap 0.038), but the score, growth and FTE gaps are far off (S13 3949).
-- *Adults' human capital.* The mean version carries quality across generations, with a multiplier 1/(1 − 0.5ψa); there is no convergent equilibrium beyond ψa ≈ 2. Otherwise it behaves like mean ability. The total version is the mean version plus total ability's scale term (SI 0.62 at ψa 1).
-- *Reading.* No specification sorts households by ability (children's ability gap ≤ 0.008 SD). Income composition sorts only in the totals at ψa ≈ 1, with score and growth gaps far off, and SEDA growth bounds every specification. The baseline is unchanged.
-
-**CCS with the six eligible mechanisms (2026-11-02; done; [§4](#ccs-with-the-six-eligible-mechanisms-2026-11-02)).** Constant class size was combined with the eligible mechanisms. The variants were the simple model, $K_d$ = 12 and θ (ρ 0.3), and every fit was refitted exactly: 161 refits, all 64 combinations under simple CCS and under $K_d$ = 12.
-- *Compatibility.* Every mechanism is correctly supported under CCS, and all fits are exact. The only code change is inert diagnostic keys (the pad and the adults' own draw by residence).
-- *$K_d$ = 12.* Nearly neutral and additive: CCS costs 18–34 S13 points, and the mechanisms' effects are the factorial's. Best HS/HSP 383 against 364.
-- *$K_d$ = 1.* The first-stage miss (ρ_pc ≈ 0.30) costs 406–429 in every combination; no mechanism fixes it. S, L and C pass the registered "mitigates" rule only through z² convexity. θ adds nothing beyond relabelling.
-- *Sorting.* CCS amplifies no mechanism's income sorting: the largest CCS × m effect on SI is 0.006. Draw luck sorts only through H, negligibly. The baseline is unchanged.
-
-**2026-10-16 round (done; [§4](#round-2026-10-16-measurement-concepts-the-teacher-quality-route-and-a-simpler-comparison)).** The pre-registered selection, under the original targets, is **P·TB·Y·D0·ρ**. It is the first candidate of these rounds to meet every criterion (under the round's pre-registered A4 rule for fits without college and A5 rule for overidentified fits), and it becomes the development candidate in place of C4′. The September fit stays the reference.
-- *What it is.* The core model with the S1 split, the income taste Y, the D0 staffing closure and the simple 2026-10-02 teacher block TB in place of college and licensure, with CFR read at ρ = 0.3.
-- *Fit.* 12 free parameters; S_1015 114.6 against C4′'s 315.1 (18 parameters).
-- *Checks passed.* The Nz = 13 grid, identification (condition number 22.4) and an 8-start multistart.
-- *Block removal.* Replacing M3 with TB improves the score by 19.1 with 7 fewer parameters, 14.1 of it in the teacher-pay block that TB targets (5.0 without that block). Removing TB costs 404.5, all of it in the teacher-pay block.
-- *Remaining misses.* V4 and V6z (z −5.3, +4.9), V1 (+3.2) and the gender gap (+5.7). Within race (concept R) the selection instead fits V4 and V6z but overshoots V1 (+8.8 SE) and V6a (−5.5 SE, by construction, since V6a is targeted at its O value). At a fixed workplace, teacher sorting by pay-relevant human capital is 3.4 times the PUMS.
-- *Open.* The race concept and household structure are the authors' decisions; sample and payroll alignment, the in-equilibrium first stage and the full bootstrap remain before adoption.
-
-**2026-10-05 round:** a pre-registered comparison of the 10-03 mechanisms selects **C4′** (residence/workplace split + college choice + priced suburban access; [§4](#model-experiments-2026-10-05)). Its validation score is about a third of the baseline's, but the household-sorting misses remain, so the 09-29 fit stays the reference until a specification is adopted.
-
-**2026-10-07 round:** two further mechanisms ([§4](#model-experiments-2026-10-07)), neither adopted. The regular Roy model ($\gamma=1$) fixes the baseline's teacher premia but removes teachers' selection within occupation and raises their wage dispersion to the market's; on C4′ it worsens the validation score. Local peer effects in school quality create no sorting. Once sorting is imposed, SEDA growth bounds their elasticity at $\psi_a\lesssim0.06$.
-
-**2026-10-15 recommendations (historical, before the rounds):** use C4′ as the development candidate, beginning with an audit of commuting and teacher-supply estimands, then a bounded experiment with heterogeneous housing access. The September fit remains the reference. [Recommended sequence](#recommended-sequence-2026-10-15); the completed rounds and accepted follow-up are recorded separately.
-
-**2026-10-15 rounds (done; [§4](#model-experiments-2026-10-15)).** The sequence above was carried out as a pre-registered round and an informed follow-up. Files: `runs/experiments-2026-10d/` and `-10e/` (untracked); code before the round is frozen in `runs/_code/pre-20261015/`. New mechanisms are switches, off by default. Scores are $S_{1015}$, which replaces the NLSY79 parental-income gradient with its ACS 2014–18 within-CZ counterpart, −0.187. C4′ scores 315.1.
-
-- *Supply.* C4′'s teacher supply is hypersensitive: the small-district elasticity is ≈68, because σw ≈ 0.017. The repair S1 (ρw = 1 plus a utility commuting friction κc fitted to the crossing share) gives a full-equilibrium own-location elasticity of 1.6. Non-teachers' commuting direction stays reversed in every fit.
-- *Staffing closures.* Under S1, a salary-matched δκ over-staffs the suburb (FTE +0.064). An FTE-matched δκ cuts suburban pay (−0.040) and removes the score gap. A non-pecuniary closure, R, matches salary and FTE together: teachers' value of a suburban job, $b_T$ (the existing `Params.BT`), fitted to FTE.
-- *Sorting.* Four forces create almost no household sorting: θν, bounded housing access, persistence (ρz up to 0.90) and peer effects. School quality is worth only ≈0.002 utils to parents. A utility moving cost (U) flattens the own-AFQT mobility gradient. Only the BA-graded suburban amenity ζ_BA (E) reaches the parental-income gradient V6a.
-- *Best candidate.* S1·R·E (S1 + R + E) scores 105 against C4′'s 315.
-  - It matches V6a, V6z (−0.225 against −0.222), poverty (−1.1 SE), staffing, salary and supply, and passes A1–A4 and A6.
-  - It fails A5's grid check: re-solved at Nz = 9 with the same parameters, the score gap moves 0.32 SE. Re-fitted at
-    Nz = 9, its moments are unchanged. **C4′ therefore stays the development candidate.**
-  - It is a reduced form. ζ_BA ≈ 1.39 utils is weakly identified, because V6a saturates. Earnings and scores overshoot (+5.3 and +3.4 SE). Teachers' residence and net-commuting gaps are 5 and 20 times the data.
-- *Hold-out.* B1, the BA share by residence, stays sealed until the authors instruct otherwise (amendment 5). S1·R·E predicts +0.57.
-
-- [External inputs and first stage](#1-external-inputs)
-- [Internal targets and validation](#2-internal-calibration)
-- [Evidence-to-model mappings](#3-mapping-evidence-to-model-objects)
-- [Estimation and experiments](#4-estimation-and-sensitivity)
-- [Next experiments and remaining work](#5-to-do)
+The [solver correction](#4-estimation-and-sensitivity) supersedes earlier equilibrium results and leaves the first stage unchanged. The [dated summaries](#historical-round-summaries) preserve how the team interpreted the experiments at the time.
 
 ## Known issues at the current fit
 
@@ -86,7 +32,7 @@ Companion to [spatial_calibration.md](spatial_calibration.md): target definition
 | Family inputs and participation | Latent sibling correlation 0.33 versus 0.606; non-teaching participation is independent of inherited ability, unlike the data. Parents finance none of their children's investment. A family component shared by siblings would fix the sibling check, but it would not create sorting (2026-10-15 persistence test). |
 | Measurement and inference | ACS/NLSY samples differ; public mobility data cannot isolate within-MSA moves; BFM score units use an assumed ICC; poverty uses a provisional threshold. Teacher payroll is 2.5% of model market income (4.5% under M3), versus ≈1.6% in the data; the comparator is not like-for-like (age and income definitions). Full calibration bootstrap and literature transport uncertainty remain open. |
 
-The [model](../spatial_continuous.jl) ([writeup](../../../notes/spatial_teachers_model_eps0.md)) represents city and suburb within a CZ. Spatial gaps are enrollment-weighted within-CZ contrasts, suburb minus city, in logs unless stated otherwise. District inputs are from 2018, SEDA pools 2009–19, and occupations use ACS 2009–13. Revenue and SES partitions are robustness checks. Residence, workplace and school are currently bundled; housing and teacher effort are omitted, and home production is taxed.
+The [model](../spatial_continuous.jl) ([writeup](../../../notes/spatial_teachers_model_eps0.md)) represents city and suburb within a CZ. Spatial gaps are enrollment-weighted within-CZ contrasts, suburb minus city, in logs unless stated otherwise. District inputs are from 2018, SEDA pools 2009–19, and occupations use ACS 2009–13. Revenue and SES partitions are robustness checks. In the baseline, residence, workplace and school are bundled; housing and teacher effort are omitted, and home production is taxed.
 
 Code: `spatial_calibrate.jl` (inputs and targets), `spatial_first_stage.jl` (Table 2), `spatial_moments.jl` (counterparts), `spatial_estimate.jl` (search), `spatial_diagnose.jl` (polish, Jacobian and checks), `spatial_cli.jl` (options); batch scripts in `slurm/`.
 
@@ -258,6 +204,16 @@ converting BFM's school-average SD (74 points) to student-level SDs before apply
 
 ## 4. Estimation and sensitivity
 
+| 2026 | Results and checks |
+| --- | --- |
+| Sep 29 | [Exact baseline](#exactly-identified-fit-2026-09-29-the-baseline) · [Earlier nine-target fit](#first-internal-fit-overidentified-2026-09-29) · [Sensitivity](#table-5-sensitivity-panel) |
+| Oct 2–7 | [Target and measurement changes](#calibration-experiments-2026-10) · [Combined mechanisms](#model-experiments-2026-10-05) · [Roy and peer effects](#model-experiments-2026-10-07) |
+| Oct 15–16 | [Teacher supply and staffing](#model-experiments-2026-10-15) · [Measurement and teacher quality](#round-2026-10-16-measurement-concepts-the-teacher-quality-route-and-a-simpler-comparison) |
+| Oct 18–25 | [Fertility](#fertility-shock-2026-10-18) · [Fertility by ability](#ability-graded-fertility-shock-2026-10-18b) · [64 mechanism combinations](#factorial-round-the-six-eligible-mechanisms-in-every-combination-2026-10-19) · [Peer specifications](#peer-effect-strength-and-specification-2026-10-25) |
+| Oct 26–Nov 2 | [Constant class size](#constant-class-size-and-random-teacher-assignment-2026-10-26) · [One or several teachers](#simple-constant-class-size-baseline-and-the-θk_d-comparison-2026-11-01) · [Interactions with the six mechanisms](#ccs-with-the-six-eligible-mechanisms-2026-11-02) |
+| Nov 18 | [Assortative teacher assignment](#assortative-assignment-of-teachers-within-a-location-2026-11-18) |
+| Dec 10 | [Rents, housing supply and a suburban teacher-pay increase](#housing-sector-after-eckert-and-kleineberg-2026-12-10) |
+
 Minimize $[\mathcal M(\vartheta)-\widehat{\mathcal M}]'W[\mathcal M(\vartheta)-\widehat{\mathcal M}]$. The baseline uses diagonal inverse fit-scale weights; correlated district weights are available for overidentified cases. With eight parameters and eight matched moments, weights affect the search but not the root. Full bootstrap inference, including Table 2 re-estimation and literature transport uncertainty, remains to be done.
 
 - **Solver correction (2026-09-29).** Quantile-spaced shock grids with level splines under-resolved the teacher tail after $\sigma_\epsilon$ increased. Grids, splines and quadrature now use log shocks. All earlier equilibrium results, including `runs/fit1-quantile-grid-invalid`, are superseded. The first stage is unaffected; $\phi$ and the reference units were recalibrated.
@@ -287,10 +243,29 @@ All eight targets are matched to at least six significant digits (teachers' 90/1
 
 - **Pay–staffing tradeoff.** Dropping the FTE target lets the salary gap match exactly, but raises FTE/pupil to +0.023 versus −0.018. The overidentified first fit split the discrepancy between salary (−1.23 SE) and FTE (+1.72 SE).
 - **Sorting still fails.** The earnings gap is −0.010, the poverty gap +0.2 pp and the score-level gap 0.061 SD against 0.289. The larger suburban pay premium raises $\Delta\log Q$ from 0.003 to 0.015, so the SEDA growth gap, which the first fit matched, is now 0.0119 SD/grade, 2.9 SEs above the data. The move rate by tercile now matches the data in level but still rises with parental income, while the data are flat.
-- **Identification.** The standardized 8 × 8 Jacobian has full rank, singular values 6.94–210 and condition number 30.3. Pay scale and $\beta$ overlap through teaching shares, but the full set of moments separates them. The Jacobian and normalization are reported in [spatial_calibration.md](spatial_calibration.md).
+- **Identification.** The standardized 8 × 8 Jacobian has full rank, singular values 6.94–210 and condition number 30.3. Pay scale and $\beta$ overlap through teaching shares, but the full set of moments separates them. The [saved baseline report](runs/exact-polish-base/report.txt) gives the Jacobian and its normalization.
 - **External-block consistency.** Occupation shares move by at most 0.15 pp (men) and 0.75 pp (women); the wage slope is 0.214 versus 0.213 and mother–child correlation 0.5760 versus 0.5766. Pooled non-teacher 90/10 falls to 3.622 versus 3.737. Absorbing this would raise $\sigma_\epsilon$ roughly 3%, within the tested sensitivity range; the first stage is retained.
 - **Mean wages (untargeted).** Essentially unchanged: cell deviations from the market mean correlate 0.09 with the data (SD 0.17 vs. 0.26), the market gender gap is 0.30 against 0.10, teachers earn 0.72 (men) and 0.63 (women) log points below the market mean against 0.04 and 0.07 above it, and $s_T/s_O=0.76$.
 - **Solution checks.** Stationarity deviation $1.5\times10^{-5}$; the population share choosing a location at the consumption floor is $1\times10^{-23}$. Re-solving at the estimate on finer grids keeps every target matched: the criterion is $4.6\times10^{-6}$ at Nz = 9, $9.3\times10^{-6}$ at Nz = 15 and $2.4\times10^{-6}$ with nϵT = nXO = 96 (largest residual about 0.003 SE), and the validation moments move by at most 0.0001 (`runs/exact-grid-*`).
+
+### First internal fit, overidentified (2026-09-29)
+
+Historical reference for Table 5: [`runs/polish-noincome/`](runs/polish-noincome/), nine moments including FTE, criterion 5.15. Salary misses by −1.23 SE and FTE by +1.72 SE; earnings are −0.015 versus 0.112 and scores 0.007 versus 0.289. A second minimum near $r_m=0$ has criterion 28.6. Removing FTE from the criterion yields the single root found above, with a larger FTE validation miss. Detailed reports and search journals remain in `runs/`.
+
+### Table 5: Sensitivity panel
+
+The original 40-case panel uses the **overidentified first fit**, including FTE (`runs/panel/`, `slurm/panel_cases.tsv`; [results](../../../data/spatial/estimates/sensitivity_panel.md)). Only $\sigma$, $K$, location-taste and WTP variants have been rerun at the exact baseline (`runs/panel-exact/`). Do not compare criteria across different target sets.
+
+| Experiment | Main finding at the first fit |
+|---|---|
+| Moving-cost profile | Criterion 28.7 at $r_m=0$, 5.15 near 0.248, 5.44 at 0.30. Mobility identifies moving costs; income does not. |
+| Location-taste scale, 1/7–0.50 | $r_m$ ranges roughly 0.14–0.44, with similar fit. The cost level depends on assumed taste dispersion. |
+| Warm glow, score bridge, ability, persistence, investment, WTP and CFR variants | Criteria roughly 5.1–5.4; validation misses persist. WTP changes $\lambda$, CFR changes $\beta$. First-stage refits: [report](../../../data/spatial/estimates/first_stage.md). |
+| Earnings targets (FTYR, all-earner, household) | Criteria 54, 63 and 112; model earnings gap remains near zero. |
+| Class-size curvature and exposure | At $\sigma=0.30,0.56,0.85$, $\lambda\approx0.036,0.124,0.49$ and $r_m\approx0.89,0.25,0.06$. $\sigma=0.15$ and $K=5$ hit $r_m=1$. Some parameter movement reflects frozen reference units rather than different outcomes. |
+| ACS 2016–19 occupational block (T7) | Pooled 90/10 rises to 3.82 and $\sigma_\epsilon$ to 0.806; refit criterion 5.03, validation misses unchanged. This refit also predates the exact baseline. [Report](../../../data/spatial/estimates/first_stage_t7.md). |
+
+For any remaining exact-baseline reruns: explicitly activate FTE when targeted; dropping mobility leaves seven moments for eight parameters unless another restriction is supplied; use a separate `PANEL_OUT`. The baseline grid checks do not establish numerical accuracy of every extended specification.
 
 ### Calibration experiments (2026-10)
 
@@ -356,9 +331,9 @@ Converting the annual housing-spending gap using CE-2018 mean expenditures per c
 | Charge fitted with earnings (`housing_income`) | 0.0798 | 0.077 | −0.169 | −0.370 | −0.0772 | 0.314 |
 | ACS charge + teacher schooling floor + $c_T$ | 0.028 | 0.024 | 0.029 | 0.086 | 0.0140 | 0.219 |
 
-Sources: [case definitions](slurm/cases_housing.tsv), saved `theta.toml`, `moments.toml` and `report.txt` in [`runs/exp-housing/`](runs/exp-housing/), and [`runs/exp-final/pc_teacher_housing_acs/`](runs/exp-final/pc_teacher_housing_acs/). The last row also targets teacher wage premia and is the combined case reported above. `housing_nlsy` (charge fitted to parental-income location sorting) and `housing_taste` (charge plus ability-dependent taste fitted to earnings and parental-income sorting) have report headers but no saved final parameters or moments; no completed estimates are reported for them.
+Sources: [case definitions](slurm/cases_housing.tsv), local `theta.toml`, `moments.toml` and `report.txt` in `runs/exp-housing/`, and `runs/exp-final/pc_teacher_housing_acs/`. The last row also targets teacher wage premia and is the combined case reported above. `housing_nlsy` (charge fitted to parental-income location sorting) and `housing_taste` (charge plus ability-dependent taste fitted to earnings and parental-income sorting) have report headers but no saved final parameters or moments; no completed estimates are reported for them.
 
-**Interpretation and numerical status.** At the ACS charge, income sorting remains nearly absent and suburban staffing and school-quality gaps turn negative under the baseline's teacher selection. Teacher extensions restore positive school gaps but leave earnings sorting weak. The fixed-charge cases match their eight calibration targets; the earnings-targeted fit has criterion 10.82 and sacrifices mobility while still missing earnings. **Revalidation (2026-10-05).** The runs were refit on code with the floored-node spline cap, the relaxed solver and `--floor-tol 1e-5` ([`runs/exp-housing-reval/`](runs/exp-housing-reval/)).
+**Interpretation and numerical status.** At the ACS charge, income sorting remains nearly absent and suburban staffing and school-quality gaps turn negative under the baseline's teacher selection. Teacher extensions restore positive school gaps but leave earnings sorting weak. The fixed-charge cases match their eight calibration targets; the earnings-targeted fit has criterion 10.82 and sacrifices mobility while still missing earnings. **Revalidation (2026-10-05).** The runs were refit on code with the floored-node spline cap, the relaxed solver and `--floor-tol 1e-5` (`runs/exp-housing-reval/`).
 - **ACS charge:** results unchanged; floor mass $3\times10^{-36}$.
 - **High charge:** still an exact fit, now with nonnegative floor mass ($1\times10^{-28}$; previously −0.000015). Its row above is the revalidated one; the original was 0.007, −0.134, −0.273, −0.053.
 - **Earnings-targeted row:** superseded. Spurious teachers at floored nodes had moved its salary gap from 0.014 to 0.076. Its refit stopped at criterion 7.0 after 26 iterations, still improving slowly (originally 10.8), when its node lost the ResearchDrive mount.
@@ -1327,24 +1302,118 @@ This round asks whether constant class size with random teacher assignment works
   - href, C̄ and `lyref` stay at the baseline reference, as in the earlier CCS rounds.
 - **Decision.** None is taken. The baseline (the September efficient fit) is unchanged, the switch is off by default, and the theory note is not edited. CCS is compatible with every eligible mechanism. Under $K_d$ = 12 it leaves the factorial's ranking and sorting conclusions intact. Under $K_d$ = 1 the first-stage miss remains whatever the mechanisms.
 
-### First internal fit, overidentified (2026-09-29)
+### Assortative assignment of teachers within a location (2026-11-18)
 
-Historical reference for Table 5: [`runs/polish-noincome/`](runs/polish-noincome/), nine moments including FTE, criterion 5.15. Salary misses by −1.23 SE and FTE by +1.72 SE; earnings are −0.015 versus 0.112 and scores 0.007 versus 0.289. A second minimum near $r_m=0$ has criterion 28.6. Removing FTE from the criterion yields the single root found above, with a larger FTE validation miss. Detailed reports and search journals remain in `runs/`.
+This round refits the simple CCS model with an assortative assignment of teachers to students and asks whether the degree of assortativeness can be estimated. It is an experiment: the baseline, targets and model spec are unchanged.
 
-### Table 5: Sensitivity panel
+- **Model.** Simple CCS ($K_d$ = 1, ρ = 1, ψ = 0). A student's rank in ability among the students schooled in her location and her teacher's rank in ln h_eff among the teachers working there are linked by a Gaussian copula with correlation ϱ. ϱ = 0 is the random draw of the CCS model; ϱ = 1 is PAM. Classes stay equal-sized. Ability lies on Nz nodes and ties within a node are broken at random, so each cell (location, ability node) has its own law of the draw x, and the realised correlation of ln z and x at ϱ = 1 is 0.954 at Nz 5 and 0.978 at Nz 9.
+- **Code.**
+  - `assignment/pam_core.jl` holds the solver (`PamGrid`, the cell rules, `solve_ge_pam`), moved from `assignment/pam_full.jl`. `spatial_continuous.jl` is not edited.
+  - ϱ is the 29th entry of ϑ (`:ϱ`; CLI names `varrho`, `rho_pam`), bounded to [0, 1] when freed and 0 otherwise. `--external pam=1` requires `--fix varrho=x` or `--free varrho`, CCS with `ccs_draws` = 1 and `ccs_rho` = 1, and no college.
+  - `RHO_PC_TARGET` is the NLSY mother–child latent correlation (0.5766, SE 0.0140; the first stage's `NLSY.rho_pc`). It joins the target list only under PAM or with `--activate rho_pc`.
+  - `--active-set` (in `--polish`) holds a parameter at a bound when the LM step points out of the box and re-solves the step for the others.
+  - Moments under PAM: `micro_sample` and `micro_sample_split` use the laws of the student's cell; `ability_moments_pam` draws the child's teacher from her own cell (her mother's residence, her own node) and adds the cells' within-rule variance and the covariance of the draw with ability to the score SD; `quality_value` pools the cell rules across locations node by node. Every other key goes through the cell's `choice_maps` and keeps its definition. The audit of every key is in the round's `LOG.md` §3. New diagnostic keys carry the prefix `pam_`.
+  - TikTak, the screen, the standard errors, the counterfactuals and the supply audit refuse PAM.
+- **Verification** (`runs/pam-20261118/LOG.md` §5, `REVIEW1.md`).
+  - Without the switch, four stored fits re-evaluate to byte-identical `moments.toml`.
+  - At ϱ = 0 the PAM path matches the CCS path to solver tolerance (targets within 4.5e−6 relative), and the ϱ = 0 refit equals `exp-ccs/refit/ccs1_psi0` (S13 1472.8 in both).
+  - Two independent Monte Carlo simulations from primitives, one of which builds the assignment from ranks without the cell rules, reproduce the mother–child correlation, the wage slope, the score SD and the teacher moments at ϱ = 0, 0.5–0.6 and 1 (largest gap in the correlation 2.4e−4).
+- **Design** (`runs/pam-20261118/`; fits in `runs/exp-pam/`; code `_code/pam-r1/`; pad 0.9; LM from a single start).
+  - Pre-registered: (A) a profile of exact 8-on-8 refits at ϱ ∈ {0, 0.25, 0.5, 0.75, 0.9, 1}; (B) ϱ free with the mother–child correlation as ninth target (the primary estimate), and a variant that also targets the wage slope.
+  - Added before any refit result was read: (C) $s_z$ and σ_ϵ freed on the wage slope and the pooled 90/10, at ϱ ∈ {0, 0.5, 1} and with ϱ free; (D) the primary estimate at ρz = 0.65 and 0.75; (E) the primary estimate at Nz 9.
+- **Results** ([`RESULTS.md`](runs/pam-20261118/RESULTS.md), [`compare_table.md`](runs/pam-20261118/compare_table.md)). S10 is S13 without the first-stage block.
 
-The original 40-case panel uses the **overidentified first fit**, including FTE (`runs/panel/`, `slurm/panel_cases.tsv`; [results](../../../data/spatial/estimates/sensitivity_panel.md)). Only $\sigma$, $K$, location-taste and WTP variants have been rerun at the exact baseline (`runs/panel-exact/`). Do not compare criteria across different target sets.
+  | Fit | ϱ | $s_z$ | β | γ | criterion | ρ_pc (z) | wage slope (z) | S13 | S10 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | (A) | 0 | 0.196 | 0.211 | 0.569 | 7.6e−19 | 0.298 (−19.9) | 0.258 (+5.9) | 1472.8 | 1028.3 |
+  | (A) | 0.25 | 0.196 | 0.203 | 0.546 | 4.4e−18 | 0.369 (−14.8) | 0.293 (+10.4) | 1476.3 | 1138.1 |
+  | (A) | 0.5 | 0.196 | 0.197 | 0.528 | 3.7e−17 | 0.437 (−10.0) | 0.324 (+14.4) | 1560.3 | 1242.7 |
+  | (A) | 0.75 | 0.196 | 0.191 | 0.513 | 5.2e−9 | 0.502 (−5.3) | 0.352 (+18.1) | 1707.1 | 1341.3 |
+  | (A) | 0.9 | 0.196 | 0.189 | 0.505 | 3.3e−18 | 0.540 (−2.6) | 0.368 (+20.2) | 1821.1 | 1397.6 |
+  | (A) | 1 | 0.196 | 0.187 | 0.501 | 3.4e−18 | 0.565 (−0.85) | 0.378 (+21.5) | 1906.9 | 1434.0 |
+  | (B) ϱ free | 1 (bound) | 0.196 | 0.177 | 0.506 | 0.683 | 0.565 (−0.80)† | 0.368 (+20.2) | 1809.4 | 1392.3 |
+  | (B) + wage slope | 0 (bound) | 0.196 | 0.029 | 0.619 | 8.84 | 0.565 (−0.80)† | 0.214 (+0.2)† | 868.5 | 852.1 |
+  | (C) | 0 | 0.125 | 0.220 | 0.597 | 5.1e−18 | 0.298 (−19.9) | 0.213† | 1326.6 | 913.9 |
+  | (C) | 0.5 | 0.073 | 0.220 | 0.598 | 6.0e−18 | 0.437 (−10.0) | 0.213† | 1030.3 | 914.9 |
+  | (C) | 1 | 0.050 (bound) | 0.215 | 0.598 | 0.0062 | 0.565 (−0.83) | 0.213† | 933.2 | 916.8 |
+  | (C) ϱ free | 1 (bound) | 0.050 (bound) | 0.214 | 0.598 | 0.696 | 0.565 (−0.83)† | 0.213† | 932.7 | 916.3 |
+  | (D) ρz 0.65 | 0.789 | 0.196 | 0.191 | 0.511 | 7.9e−17 | 0.577† | 0.356 (+18.6) | 1714.5 | 1357.2 |
+  | (D) ρz 0.75 | 0.525 | 0.196 | 0.196 | 0.526 | 7.3e−17 | 0.577† | 0.327 (+14.8) | 1484.4 | 1255.5 |
+  | (E) Nz 9 | 1 (bound) | 0.196 | 0.183 | 0.497 | 0.163 | 0.571 (−0.40)† | 0.379 (+21.5) | 1926.4 | 1452.2 |
 
-| Experiment | Main finding at the first fit |
-|---|---|
-| Moving-cost profile | Criterion 28.7 at $r_m=0$, 5.15 near 0.248, 5.44 at 0.30. Mobility identifies moving costs; income does not. |
-| Location-taste scale, 1/7–0.50 | $r_m$ ranges roughly 0.14–0.44, with similar fit. The cost level depends on assumed taste dispersion. |
-| Warm glow, score bridge, ability, persistence, investment, WTP and CFR variants | Criteria roughly 5.1–5.4; validation misses persist. WTP changes $\lambda$, CFR changes $\beta$. First-stage refits: [report](../../../data/spatial/estimates/first_stage.md). |
-| Earnings targets (FTYR, all-earner, household) | Criteria 54, 63 and 112; model earnings gap remains near zero. |
-| Class-size curvature and exposure | At $\sigma=0.30,0.56,0.85$, $\lambda\approx0.036,0.124,0.49$ and $r_m\approx0.89,0.25,0.06$. $\sigma=0.15$ and $K=5$ hit $r_m=1$. Some parameter movement reflects frozen reference units rather than different outcomes. |
-| ACS 2016–19 occupational block (T7) | Pooled 90/10 rises to 3.82 and $\sigma_\epsilon$ to 0.806; refit criterion 5.03, validation misses unchanged. This refit also predates the exact baseline. [Report](../../../data/spatial/estimates/first_stage_t7.md). |
+  † Targeted in that row.
 
-For any remaining exact-baseline reruns: explicitly activate FTE when targeted; dropping mobility leaves seven moments for eight parameters unless another restriction is supplied; use a separate `PANEL_OUT`. The baseline grid checks do not establish numerical accuracy of every extended specification.
+  - **The refit exists and is smooth in ϱ.** β falls because PAM raises the teachers' SD of ln h_eff that the CFR experiment scales by (0.709 → 0.798); the SD of ln q within a location stays at 0.150.
+  - **The estimate of ϱ is a corner that carries no information.** In the model ρ_pc rises with ϱ towards about ρz and cannot pass it, and the first stage set ρz equal to the data's ρ_pc. Unrefitted, ρ_pc at ϱ = 1 is 0.5635, 0.5703, 0.5730 and 0.5741 at Nz 5, 9, 15 and 21. ρz and ρ_pc share one sampling error, so no standard error for ϱ is meaningful.
+  - **ρ_pc identifies a curve.** (D) fits exactly with an interior ϱ, close to the linear rule ρ_pc ≈ ρz (0.516 + 0.463 ϱ) read off the profile.
+  - **The overidentified variant is not an estimate of ϱ.** It ends at ϱ = 0 with β = 0.029: it matches both first-stage moments by removing the draw (share of the score variance 0.03) and misses the CFR effect by 2.9 SEs. Its other parameters are the September fit's.
+  - **PAM's cost on validation runs through $s_z$.** At the first-stage $s_z$, S10 rises by 406 from ϱ = 0 to 1, of which 393 is teacher pay; the non-teachers' 90/10 goes from 3.84 to 4.41 and the teachers' ability gap from −0.34 to −0.68 SD. In (C), S10 is 914–917 at every ϱ and the eight parameters hardly depend on ϱ.
+  - **In (C) ability's own dispersion collapses.** Ability's own SD of log earnings, $s_z/(1-\eta)$, is 0.136, 0.079 and 0.054 at ϱ = 0, 0.5 and 1, against 0.16 for the draw, which the CFR target fixes. The ϱ = 1 fit sits at the lower bound of $s_z$ and is not exact (60 iterations, largest residual 0.08 SE).
+  - **No sorting.** Children's ability gap −0.005 → −0.009 SD, earnings gap −0.012 → −0.016, SEDA score gap 0.042 → 0.020 over the profile; the sorting block 393.0 → 412.5.
+- **Caveats.**
+  - Grid: the corner fit's S10 moves by 60 between Nz 5 and 9, almost all in teacher pay, and pad 0.9 covers the cell rules only up to about Nz 15.
+  - The score loading c = $s_z/((1-\eta)\chi)$ treats a score SD as $s_z$; the model's own score SD is 0.34 at ϱ = 0 and about 0.5 at ϱ = 1. Both first-stage moments depend on c.
+  - Every fit is a local LM polish from one start. The lower-bound solution of the overidentified variant was reached from the ϱ = 0.5 profile point only.
+  - Not tested under PAM: the split model, fertility, peers, and `pooled_p9010` against an independent computation.
+- **Decision.** None is taken. The baseline (the September efficient fit) is unchanged and the switch is off by default. ϱ is not identified by the current targets separately from ρz. An estimate needs ρz, $s_z$ and ϱ estimated jointly with a moment that separates inherited ability from the assigned teacher. Candidates are the within-district correlation of teacher value added with students' prior achievement, and the latent sibling correlation (NLSY 0.606, reported by the first stage but not computed in equilibrium). PAM with $K_d$ > 1 is not implemented.
+
+### Housing sector after Eckert and Kleineberg (2026-12-10)
+
+This round adds a housing market to the two-location model, refits it and compares it with the baseline and HS. It is an experiment: the baseline, targets and model spec are unchanged.
+
+- **Model.** Adults rent housing at $R_r$ in their residence. Indirect utility of an outlay X is μ[log(X − R_r hmin C̄) − aH log R_r]: Stone–Geary, and Cobb–Douglas (the paper's form) at hmin = 0. Rent enters in two places only, the amenity B_r − μ aH log R_r and the residence's goods cost R_r hmin C̄. Demand is H = hmin C̄ + aH S/R_r with S the supernumerary consumption. Supply is either given rents with residual stocks (`hsupply = :rents`, used in calibration) or H_r = hstock_r (R_r/rent0_r)^ξ_r with rents solved in `solve_ge` (`:stock`). Rents go to absentee owners or to a fund (`rentfund`) paying D per unit of the local tax base, untaxed and outside the school budget (EK App. A.6); the net rate on earnings is then 1 − t + D. Not built: EK's rent-tax school finance, shares by education and parenthood, and a lump-sum payout.
+- **Nesting.** With a common share, no floor, absentee owners and given rents the model is the baseline with ΔB shifted by μ aH g, g = log(R₂/R₁). ΔB and g are not separately identified.
+- **Code.**
+  - `spatial_continuous.jl` §7b and the `Params` fields `aH`, `hmin`, `rent`, `hsupply`, `hstock`, `rent0`, `ξH`, `rentfund`, `hdiv`; `housing/` (README, `housing.jl` with `housing_stats`, tests, `housing_counterfactual.jl`).
+  - Calibration: `--external aH=`, `hmin=`, `rent_gap=`, `rentfund=0|1`. `problem_setup` refuses `:stock`. The housing rows (`HOUSING_TARGETS`: share, shares by income tercile, median spending gap) are validation outputs and are never targeted. The dividend is excluded from every income moment. The WTP denominator adds back the floor cost (`outlay_addback`).
+  - The rent fixed point damps the rent level and moves relative rents by a secant gain; plain damping cycles because residents respond to relative rents with a slope near −6. `:stock` solves start from the benchmark.
+  - The assignment wrapper (`assignment/pam_core.jl`) refuses `:stock` and the fund.
+- **Inputs** (`data/spatial/housing_ek.py`, `estimates/settings/housing_ek.md`). Quality-adjusted renters' gap g = 0.037 (SE 0.014; range 0.006–0.062), likely an upper bound; CE 2018 housing share 0.258 (0.004). Stone–Geary: aH = 0.178 and floor spending 0.0971 of the mean outlay (`housing_transport.md`), with hmin rescaled in a second pass to hold that ratio at the fit.
+- **Verification** (`runs/housing-ek-20261210/LOG.md`, `REVIEW1.md`).
+  - Sector off: solutions bitwise identical to the previous code in every model variant, and `moments.toml` of the baseline and HS byte-identical (157 keys).
+  - Nesting: `ek_abs` reproduces the baseline's non-housing moments within 6.3e−10; Stone–Geary equals `pres` plus the amenity shift to 1.8e−15 in the toy model.
+  - Stocks inverted at given rents and re-solved, cold or from perturbed rents, return the rents within 1.5e−7. Fund identity within 9.3e−8, school budget within 1.1e−6.
+  - Independent review with its own quadrature: housing spending, D, the school budget and the (s, e) first-order conditions reproduced; four distant rent starts return to one equilibrium; no blocker.
+  - Tests: `housing/test_housing.sh` (toy 172/172, baseline 37/37).
+- **Design** (`runs/housing-ek-20261210/`; fits in `runs/exp-housing-ek/`; code `_code/housing-r1/`). Exact 8-on-8 refits at Nz 9 by LM polish, scored on the factorial's 13 untargeted moments. Cases: Cobb–Douglas (`ek`) and Stone–Geary (`sg`), each with the fund or absentee owners (`_abs`), at g = 0.006, 0.037 and 0.114, with and without the salary schedule (`S`; r_p = 0), and with η re-derived for the fund (`_eta`).
+- **Results** ([`RESULTS.md`](runs/housing-ek-20261210/RESULTS.md), [`scores.md`](runs/housing-ek-20261210/scores.md)). Every case is an exact fit (criterion ≤ 7.3e−17; `eta_only` 2.2e−15). Blocks are sorting / allocation / pay / first stage.
+
+  | case | S13 | blocks | SI | note |
+  |---|---|---|---|---|
+  | none (baseline refit) | 864.13 | 379.1 / 23.3 / 446.1 / 15.7 | −0.06 | |
+  | S | 442.45 | 350.4 / 46.7 / 24.5 / 20.8 | −0.02 | schedule, r_p = 0 |
+  | HS | 364.11 | 297.0 / 22.2 / 24.1 / 20.8 | +0.10 | schedule, r_p = 0.020 |
+  | ek_abs | 864.13 | 379.1 / 23.3 / 446.1 / 15.7 | −0.06 | nests the baseline |
+  | ek | 864.18 | 379.2 / 23.3 / 446.1 / 15.7 | −0.06 | D 0.288; g = 0.006 and 0.114 identical but for ΔB |
+  | ek_eta | 805.43 | 376.1 / 25.7 / 387.4 / 16.3 | −0.05 | η 0.0620; `eta_only` (no housing) 805.37 |
+  | sg_abs | 574.16 | 361.8 / 19.5 / 165.7 / 27.1 | −0.02 | hmin 0.0803 |
+  | sg | 572.56 | 361.6 / 19.6 / 164.1 / 27.3 | −0.02 | hmin 0.1084, D 0.288 |
+  | sg_g114 | 567.36 | 372.7 / 3.3 / 164.3 / 27.1 | −0.01 | |
+  | sg_eta | 548.86 | 358.6 / 21.9 / 138.8 / 29.6 | −0.02 | |
+  | sg_phi | 570.89 | 361.6 / 18.4 / 164.0 / 26.9 | −0.02 | absentee; φ lowered to hold s_O |
+  | ekS | 442.56 | 350.5 / 46.7 / 24.5 / 20.8 | −0.02 | reproduces S |
+  | sgS | 419.32 | 336.0 / 38.3 / 21.2 / 23.9 | +0.01 | |
+  | sgS_g114 | 388.73 | 318.2 / 25.6 / 21.1 / 23.8 | +0.05 | best case without r_p |
+
+  - **Cobb–Douglas housing is neutral.** ΔB is 0.0674, 0.0756 and 0.0953 at g = 0.006, 0.037 and 0.114, and nothing else moves. The share does not matter either (aH = 0.35: S13 864.20).
+  - **The fund is a scale change.** D = 0.288 raises the net return to earnings from 0.984 to 1.272. The refit raises r_m in proportion to the outlay (r_m C̄/outlay stays 0.2256), and S13 moves by +0.05. Goods investment rises from 0.078 to 0.101 of earnings (data 0.0789), because the dividend is proportional to earnings and so subsidises the (s, e) margin. With η = (S − t)/(1 − t + D) = 0.0620 and φ scaled to hold s_O, goods investment is 0.0787 and S13 805.4; the fall is η's own.
+  - **The floor moves teacher pay.** Under `sg`, log κ̃ rises from −1.204 to −1.116 and γ from 0.619 to 0.750; s_T/s_O goes from 0.761 to 0.900, teachers' ability from −0.287 to −0.148 SD and the premia from −0.72/−0.63 to −0.43/−0.33. The gender gap widens (0.302 → 0.347) and the wage slope falls (0.214 → 0.198). The gain survives holding s_O (`sg_phi`).
+  - **The rent gap acts through the floor.** R_r hmin C̄ is a fixed charge that is higher in the suburb. At g = 0.114 the allocation block falls from 19.6 to 3.3 (FTE gap 0.021 → 0.002) but the score-level gap moves away from the data. With the schedule, `sgS_g114` closes about 60% of HS's gain over S in the sorting block and 86% in the allocation block.
+  - **Housing validation.** Stone–Geary shares by income tercile are 0.337/0.274/0.226 (data 0.316/0.272/0.233); Cobb–Douglas shares are flat. The median spending gap is 0.010 (ek), 0.020 (sg) and 0.050–0.054 (g = 0.114) against 0.114.
+  - **Grid.** At Nz 13 no scored moment of `ek`, `ek_eta`, `sg` or `sgS` moves by more than 0.0013 SE.
+  - **Floor audit.** About 450 of the 1,728 teacher nodes (280 with the schedule) cannot pay the Stone–Geary floor in either location; they carry no mass, and the mass at the consumption floor is below 1e−35 in every case.
+- **Counterfactual** ([`COUNTERFACTUAL.md`](runs/housing-ek-20261210/COUNTERFACTUAL.md)). A 10% suburban teacher-pay raise, financed by the suburb's tax, under given rents (A), fixed stocks (B) and stocks with elasticities 1.93 and 2.69 (C).
+  - Every counterfactual starts from the benchmark, whose cold re-solve reproduces the fit's `moments.toml` exactly (186 keys).
+  - **The raise pushes residents out of the suburb.** It raises t₂ by 0.45 points (`ek`) or 0.72 (`sg`). Teachers gain, but for everyone else the tax outweighs the better schools. The suburban share of adults falls by 1.3 points at given rents under `ek` and by 2.1 under `sg`.
+  - **Schools and sorting respond strongly, and almost identically under A, B and C.** Under `ek` the teacher-per-pupil gap rises by 0.20, the score gap by 0.61, the earnings gap from −0.010 to +0.091 and the parental-income gradient of the city share from +0.011 to −0.084. Under `sg` the same changes are +0.28, +0.83, −0.005 → +0.141 and +0.006 → −0.137. A, B and C differ by at most 0.007 in any of them. These are steady-state comparisons.
+  - **Rents.** With fixed stocks both rents rise 6–8%, because incomes rise. The suburb's relative rent rises under `ek` (+0.011; the outflow is 1.32 times its given-rents value, 1.07 with elastic stocks) and falls under `sg` (−0.005; 0.94 and 0.92).
+  - **Amenity check.** A suburban amenity higher by 0.05 raises the suburban share by 0.067 at given rents; fixed stocks leave 41% of that under `ek` and 27% under `sg`, elastic stocks 69% and 63%.
+- **Caveats.**
+  - Rents are owed to the fund in proportion to earnings, EK's rule, which subsidises investment; the `_eta` cases correct the goods share but not σ_ϵ or the frozen C̄ and h̄.
+  - The rent gap is measured for renters and is probably an upper bound on the constant-quality gap. The case g = 0.114 reads the whole spending gap as a price gap and is a sensitivity, not an estimate.
+  - Stone–Geary fits are slow (35–60 minutes; up to 65 minutes per LM iteration with the schedule) and each needed a second pass to hold the floor ratio.
+  - Every fit is a local LM polish from one start.
+- **Decision.** None is taken. The baseline is unchanged and the sector is off by default.
 
 ## 5. To-do
 
@@ -1396,7 +1465,7 @@ Historical preferences and sequence, superseded on adoption scope by the October
 - **Teacher demand (D).** The earlier supply-driven allocation lets teachers' choices determine staffing at the posted pay schedules. D instead imposes a rule for the suburb/city gap in teaching positions per pupil (`fte_rule`). The solver adjusts the relative workplace access/rationing term $b_T$ until teachers' workplace choices satisfy that rule. D0 sets the log gap to zero: equal teacher positions per pupil, not equal total teacher counts. The rule is imposed rather than derived from district optimization or a detailed budget, and the existing choice model still determines teacher quality among those filling positions. Thus D is a minimal staffing closure, not yet a full model of district hiring. R is the comparator that fits $b_T$ to the observed FTE gap; at an exact fit it corresponds to D with that observed gap as the rule.
 - **Why test them together?** Y asks whether income-related location preferences can account for household sorting; D asks whether limited teaching positions can prevent household location choices from determining staffing unchecked. The latest tests show their combination improves several moments, but excessive teacher-quality sorting remains. These results do not establish that either device must survive in the final specification.
 
-**Preservation.** All existing source, fitted parameters, moments, outputs, inputs, preregistrations and snapshots remain intact. Never overwrite historical runs; use a new named round, separate output directories, and switches/configurations that preserve prior behavior. Preserve uncommitted work and sealed-data ignore rules. Before this documentation edit, the calibration note, this log and `runs/README.md` were archived and every member verified by SHA-256 in [`runs/_code/accepted-preferences-20261016/`](runs/_code/accepted-preferences-20261016/README.md). This is a local documentation snapshot; the earlier source/evidence checkpoint remains separately available. No source or model output changes in this update.
+**Preservation.** All existing source, fitted parameters, moments, outputs, inputs, preregistrations and snapshots remain intact. Never overwrite historical runs; use a new named round, separate output directories, and switches/configurations that preserve prior behavior. Preserve uncommitted work and sealed-data ignore rules. Before this documentation edit, the calibration note, this log and `runs/README.md` were archived and every member verified by SHA-256 in `runs/_code/accepted-preferences-20261016/`. This is a local documentation snapshot; the earlier source/evidence checkpoint remains separately available. No source or model output changes in this update.
 
 **Readiness.** Clear to proceed with measurement design, diagnostic re-scoring and the small experimental sequence above without another general approval request. The immediate deliverable is the pre-specified measurement comparison and simple candidate/target map. Final specification choice remains open; approval does not authorize opening sealed B1. Parallel or potentially long computations must use SLURM with the existing credential, logging and provenance requirements. This documentation update launches no estimation or data jobs.
 
@@ -1432,7 +1501,7 @@ Historical authorization and sequence. The October 19 exclusive mechanism list a
 
 **Decision and scope.** After reviewing both October 15 rounds, the recommendations were provisionally accepted on condition that previous work remains preserved. Development can proceed without another general approval request. This accepts a research direction, not a fitted specification: retain the September exact baseline, C4′ as the designated development candidate and S1·R·E as a diagnostic benchmark. The historical experiment scores and selection decisions stand. This documentation update launches no model runs.
 
-**Preservation is a requirement of the accepted plan.** Before this update, current source, configuration, spatial notes and selected fit evidence were copied into the verified local archive [`runs/_code/accepted-direction-20261015/`](runs/_code/accepted-direction-20261015/README.md). It contains 505 files with a SHA-256 manifest, the Git HEAD and working-tree status, including uncommitted source changes. The archive is Git-ignored and local to ResearchDrive; it is not a separate off-site backup or a complete optimizer/raw-data checkpoint. All existing run directories, empirical inputs, preregistrations, working logs and earlier code snapshots remain in place. Sealed hold-out contents were not read or archived.
+**Preservation is a requirement of the accepted plan.** Before this update, current source, configuration, spatial notes and selected fit evidence were copied into the verified local archive `runs/_code/accepted-direction-20261015/`. It contains 505 files with a SHA-256 manifest, the Git HEAD and working-tree status, including uncommitted source changes. The archive is Git-ignored and local to ResearchDrive; it is not a separate off-site backup or a complete optimizer/raw-data checkpoint. All existing run directories, empirical inputs, preregistrations, working logs and earlier code snapshots remain in place. Sealed hold-out contents were not read or archived.
 
 - Never overwrite historical fitted parameters, moments, diagnostics, case lists, protocols or snapshots. Use a new named round and separate output directories; keep reference units and input vintages explicit.
 - Add new mechanisms through configurations/switches that retain existing behavior when disabled. Verify the September baseline and C4′ configurations before substantive new runs, and preserve S1·R·E for comparison.
@@ -1524,8 +1593,80 @@ The 2026-10-03 list (income-driven demand, residence vs. workplace, joint educat
 
 **Evaluation.** Keep the protocol: pre-registration, fixed scored set, `score_candidates.py`, and sealed data opened only after selection. The pre-registered NLSY97 sealed moments are now used, and the other NLSY97 statistics were partly displayed. The next round needs a fresh holdout, for example district moments from another ACS vintage, or the teachers' wage–AFQT slope once computed.
 
-**Other remaining work:**
+### Outstanding work
+
 - The full calibration bootstrap with Table 2 re-estimated, and literature transport uncertainty. The delta-method tool covers targets and externals at $k=1$.
 - Exact-baseline sensitivity reruns where informative.
 
 Configuration, first-stage estimation, target construction, moment implementation and the historical T7 vintage check are complete; their sources and results are linked above.
+
+## Historical round summaries
+
+These are the original October and November summaries. Candidate labels refer to
+the decisions in each round. See [Section 4](#4-estimation-and-sensitivity) for
+the full record, including the December housing experiments.
+
+**2026-10-05 round:** a pre-registered comparison of the 10-03 mechanisms selects **C4′** (residence/workplace split + college choice + priced suburban access; [§4](#model-experiments-2026-10-05)). Its validation score is about a third of the baseline's, but the household-sorting misses remain, so the 09-29 fit stays the reference until a specification is adopted.
+
+**2026-10-07 round:** two further mechanisms ([§4](#model-experiments-2026-10-07)), neither adopted. The regular Roy model ($\gamma=1$) fixes the baseline's teacher premia but removes teachers' selection within occupation and raises their wage dispersion to the market's; on C4′ it worsens the validation score. Local peer effects in school quality create no sorting. Once sorting is imposed, SEDA growth bounds their elasticity at $\psi_a\lesssim0.06$.
+
+**2026-10-15 recommendations (historical, before the rounds):** use C4′ as the development candidate, beginning with an audit of commuting and teacher-supply estimands, then a bounded experiment with heterogeneous housing access. The September fit remains the reference. [Recommended sequence](#recommended-sequence-2026-10-15); the completed rounds and accepted follow-up are recorded separately.
+
+**2026-10-15 rounds (done; [§4](#model-experiments-2026-10-15)).** The sequence above was carried out as a pre-registered round and an informed follow-up. Files: `runs/experiments-2026-10d/` and `-10e/` (untracked); code before the round is frozen in `runs/_code/pre-20261015/`. New mechanisms are switches, off by default. Scores are $S_{1015}$, which replaces the NLSY79 parental-income gradient with its ACS 2014–18 within-CZ counterpart, −0.187. C4′ scores 315.1.
+
+- *Supply.* C4′'s teacher supply is hypersensitive: the small-district elasticity is ≈68, because σw ≈ 0.017. The repair S1 (ρw = 1 plus a utility commuting friction κc fitted to the crossing share) gives a full-equilibrium own-location elasticity of 1.6. Non-teachers' commuting direction stays reversed in every fit.
+- *Staffing closures.* Under S1, a salary-matched δκ over-staffs the suburb (FTE +0.064). An FTE-matched δκ cuts suburban pay (−0.040) and removes the score gap. A non-pecuniary closure, R, matches salary and FTE together: teachers' value of a suburban job, $b_T$ (the existing `Params.BT`), fitted to FTE.
+- *Sorting.* Four forces create almost no household sorting: θν, bounded housing access, persistence (ρz up to 0.90) and peer effects. School quality is worth only ≈0.002 utils to parents. A utility moving cost (U) flattens the own-AFQT mobility gradient. Only the BA-graded suburban amenity ζ_BA (E) reaches the parental-income gradient V6a.
+- *Best candidate.* S1·R·E (S1 + R + E) scores 105 against C4′'s 315.
+  - It matches V6a, V6z (−0.225 against −0.222), poverty (−1.1 SE), staffing, salary and supply, and passes A1–A4 and A6.
+  - It fails A5's grid check: re-solved at Nz = 9 with the same parameters, the score gap moves 0.32 SE. Re-fitted at
+    Nz = 9, its moments are unchanged. **C4′ therefore stays the development candidate.**
+  - It is a reduced form. ζ_BA ≈ 1.39 utils is weakly identified, because V6a saturates. Earnings and scores overshoot (+5.3 and +3.4 SE). Teachers' residence and net-commuting gaps are 5 and 20 times the data.
+- *Hold-out.* B1, the BA share by residence, stays sealed until the authors instruct otherwise (amendment 5). S1·R·E predicts +0.57.
+
+**Experimental direction (2026-10-16; historical, subject to the 2026-10-19 adoption scope and 2026-10-18 baseline policy above):** the latest recommendations are provisionally accepted, conditional on preserving previous work, with an explicit preference for simplicity and skepticism about college choice and licensure as large departures from the earlier model. Begin with measurement comparisons and re-scoring, then isolate teacher-quality sorting and test minimal changes. Keep richer extensions as benchmarks and compare simpler alternatives; no extension is mandatory merely because it improved past fit. The [accepted preferences and next sequence](#accepted-preferences-and-next-sequence-2026-10-16) qualify the October 15 plan within this experimental scope. No baseline has been replaced and B1 remains sealed.
+
+**2026-10-16 round (done; [§4](#round-2026-10-16-measurement-concepts-the-teacher-quality-route-and-a-simpler-comparison)).** The pre-registered selection, under the original targets, is **P·TB·Y·D0·ρ**. It is the first candidate of these rounds to meet every criterion (under the round's pre-registered A4 rule for fits without college and A5 rule for overidentified fits), and it becomes the development candidate in place of C4′. The September fit stays the reference.
+- *What it is.* The core model with the S1 split, the income taste Y, the D0 staffing closure and the simple 2026-10-02 teacher block TB in place of college and licensure, with CFR read at ρ = 0.3.
+- *Fit.* 12 free parameters; S_1015 114.6 against C4′'s 315.1 (18 parameters).
+- *Checks passed.* The Nz = 13 grid, identification (condition number 22.4) and an 8-start multistart.
+- *Block removal.* Replacing M3 with TB improves the score by 19.1 with 7 fewer parameters, 14.1 of it in the teacher-pay block that TB targets (5.0 without that block). Removing TB costs 404.5, all of it in the teacher-pay block.
+- *Remaining misses.* V4 and V6z (z −5.3, +4.9), V1 (+3.2) and the gender gap (+5.7). Within race (concept R) the selection instead fits V4 and V6z but overshoots V1 (+8.8 SE) and V6a (−5.5 SE, by construction, since V6a is targeted at its O value). At a fixed workplace, teacher sorting by pay-relevant human capital is 3.4 times the PUMS.
+- *Open.* The race concept and household structure are the authors' decisions; sample and payroll alignment, the in-equilibrium first stage and the full bootstrap remain before adoption.
+
+**Fertility shock (2026-10-18; done; [§4](#fertility-shock-2026-10-18)).** A binary child shock was built as the switch `Params.pkid`: it is drawn with the location taste shock and multiplies the altruism term, and P(child) = 0.802, the NLSY79 completed-fertility rate. The September problem was then re-estimated.
+- *Fit.* It fits exactly again (criterion 7.5e−17) and passes the grid, multistart and identification checks.
+- *Effect.* The shock is nearly neutral. λ rises by 1/0.802 (0.125 → 0.155) to restore the all-household WTP target. Every other parameter moves by at most 1.1e−4, and every target and validation outcome by at most 3e−4.
+- *Why.* The childless live almost exactly where parents do, because school quality is worth about 5e−4 utils against σν = 0.25.
+- *Development candidate.* The same holds there (S_1015 114.7 against 114.6).
+- *Baseline.* Unchanged; the model spec note is not edited.
+
+**Ability-graded fertility shock (2026-10-18b; done; [§4](#ability-graded-fertility-shock-2026-10-18b)).** P(child) was made to depend on ability, to reflect children as a normal good. The switch is `Params.pkid_z`, the logit slope per ability SD, with the mean held at 0.802 and 1/0.802 children per parent. The September problem and the development candidate were then re-estimated at three slopes.
+- *Evidence.* In the NLSY79 cross-section, P(ever a child) falls with latent AFQT: −2.4 pp per SD, a logit slope of −0.15. The fall comes from women; for men the slope is flat. Own earnings net of AFQT raise men's probability (+9.9 pp per log point) and lower women's (−7.7). The normal-good finding is a causal income effect, which the cross-section confounds with the price of time. Slopes run: −0.15 (the data), +0.15 (normal good) and +0.5 (a strong bound).
+- *Baseline.* All three refits are exact. At ±0.15, λ moves by 1.7%, r_m by 1.2% and log κ̃ by 0.004; every other parameter moves by at most 7e−4. Every untargeted moment outside the first stage moves by at most 0.03 SE. The first-stage mother–child ρ moves −0.07 SE at ±0.15 and −0.74 SE at +0.5.
+- *Development candidate.* Income sorting gives the richer suburb more (or fewer) children per adult, and low mobility accumulates that into population. ΔB absorbs it: ±0.004, and −0.014 at +0.5. S_1015 is 114.6–116.3, against 114.7.
+- *Reading.* The gradient changes who the children are, not where adults live, so the calibration is unchanged at the supported slopes. The baseline and the spec note are unchanged.
+
+**Factorial round (2026-10-19; done; [§4](#factorial-round-the-six-eligible-mechanisms-in-every-combination-2026-10-19)).** All 64 combinations of the six eligible mechanisms were refitted exactly at Nz = 9, with externally fixed magnitudes and every scored moment untargeted. The schedule needed a new switch for the model without college, `Params.schedT`.
+- *Best fit.* Housing cost + salary schedule (HS): S13 364 against the baseline's 864. The schedule fixes teacher schooling and most of the pay gap, and the housing charge offsets the suburban over-staffing that follows. Licensure substitutes for the schedule (HL 398). Fertility and peers add nothing (≤ 3 points).
+- *Sorting on income.* No combination reaches a third of the data's income-sorting gaps. Commuting gives the most (CHS: 32%), but mostly through school quality in over-staffed suburban schools (growth z +12 to +16). The composition part is at most 0.013 log points, and children's ability gap at most 0.009 SD.
+- *The housing charge.* It is the only mechanism that sorts by composition, and the effect rises with the charge (Q-adjusted gap 0.025 at r_p = 0.035, 0.054 at 0.058). It sorts on income draws, not ability.
+- *Baseline.* Unchanged; adoption remains the authors' decision.
+
+**Peer-effect strength and specification (2026-10-25; done; [§4](#peer-effect-strength-and-specification-2026-10-25)).** The peer effect was made much stronger and given three alternative inputs: the total ability of a location's students, and the mean or total human capital of its adults. The switches are `Params.peer_input` and `Params.peer_total`, off by default. Every case was refitted exactly to the September targets.
+- *Strength.* No multiple equilibria were found up to ψa = 64, and no stationary equilibrium at 128. At the baseline the peer effect amplifies a slight reverse ability sorting, so every sorting moment worsens (S13 864 → 1263 at ψa 64). Under HS the sign flips: HS + A at ψa 32 scores 335.6 against 364.1, through the sorting, score and staffing moments, with growth worse.
+- *Total ability.* It adds ψa times the pupils' log gap to Δlog Q, a quality gap created by enrollment. Income sorting reaches SI 0.50 at ψa 1, partly by income composition (Q-adjusted wage gap 0.038), but the score, growth and FTE gaps are far off (S13 3949).
+- *Adults' human capital.* The mean version carries quality across generations, with a multiplier 1/(1 − 0.5ψa); there is no convergent equilibrium beyond ψa ≈ 2. Otherwise it behaves like mean ability. The total version is the mean version plus total ability's scale term (SI 0.62 at ψa 1).
+- *Reading.* No specification sorts households by ability (children's ability gap ≤ 0.008 SD). Income composition sorts only in the totals at ψa ≈ 1, with score and growth gaps far off, and SEDA growth bounds every specification. The baseline is unchanged.
+
+**CCS with the six eligible mechanisms (2026-11-02; done; [§4](#ccs-with-the-six-eligible-mechanisms-2026-11-02)).** Constant class size was combined with the eligible mechanisms. The variants were the simple model, $K_d$ = 12 and θ (ρ 0.3), and every fit was refitted exactly: 161 refits, all 64 combinations under simple CCS and under $K_d$ = 12.
+- *Compatibility.* Every mechanism is correctly supported under CCS, and all fits are exact. The only code change is inert diagnostic keys (the pad and the adults' own draw by residence).
+- *$K_d$ = 12.* Nearly neutral and additive: CCS costs 18–34 S13 points, and the mechanisms' effects are the factorial's. Best HS/HSP 383 against 364.
+- *$K_d$ = 1.* The first-stage miss (ρ_pc ≈ 0.30) costs 406–429 in every combination; no mechanism fixes it. S, L and C pass the registered "mitigates" rule only through z² convexity. θ adds nothing beyond relabelling.
+- *Sorting.* CCS amplifies no mechanism's income sorting: the largest CCS × m effect on SI is 0.006. Draw luck sorts only through H, negligibly. The baseline is unchanged.
+
+**Assortative assignment of teachers (2026-11-18; done; [§4](#assortative-assignment-of-teachers-within-a-location-2026-11-18)).** The simple CCS model was given a rank assignment of teachers to students within a location, with copula correlation ϱ (0 random, 1 PAM), and refitted; ϱ was then estimated on the mother–child correlation.
+- *Refit.* Exact at every ϱ tried. ϱ = 0 reproduces the simple CCS fit; without the switch every result is unchanged bit for bit.
+- *Estimate.* The corner ϱ = 1, by construction: the first stage sets ρz to the same correlation. At ρz = 0.65 and 0.75 the estimate is interior (0.79, 0.53). The targets identify a curve in (ρz, ϱ), not ϱ.
+- *Fit.* At the first-stage $s_z$, PAM overshoots the wage slope (+21.5 SE) and worsens teacher pay. With $s_z$ and σ_ϵ re-estimated the cost disappears, but $s_z$ falls to its lower bound 0.05 at ϱ = 1.
+- *Sorting.* None. The baseline is unchanged.

@@ -1,19 +1,28 @@
-# Spatial data pipeline — `fetch_data.py`
+# Spatial data pipeline
 
-Downloads and packages the public data used to motivate and calibrate the
-two-location teachers model. **Acquisition only**: every table is fetched,
-parsed, and written to `raw/` as it came. Merging districts to commuting zones,
-splitting each CZ into two locations, and computing the within-CZ gaps happen
-downstream — see `notes/spatial_calibration_notes.md` for the moment map these
-data feed.
+This directory turns district and household data into inputs and validation
+outcomes for the [spatial calibration](../../julia/spatial_model/calibration/README.md).
+The reports below can be read without downloading the raw data.
 
-Model calibration code, notes, the Julia environment, SLURM helpers and runs live
-in [`julia/spatial_model/calibration/`](../../julia/spatial_model/calibration/).
-Start with the [calibration note](../../julia/spatial_model/calibration/spatial_calibration.md)
-and [calibration log](../../julia/spatial_model/calibration/calibration_log.md).
-Data acquisition scripts, raw inputs and generated data reports remain here.
+| Evidence | Reports |
+| --- | --- |
+| City and suburb within a commuting zone | [Spatial moments](estimates/spatial_moments.md) · [Salary and staffing audit](estimates/district_audit.md) · [Bootstrap and earnings](estimates/district_bootstrap.md) |
+| Occupations, wages and ability | [ACS occupations](estimates/acs_occupations.md) · [NLSY ability](estimates/nlsy_ability.md) · [First stage](estimates/first_stage.md) |
+| Mobility and school quality | [NLSY transitions](estimates/nlsy_extensions.md) · [Literature targets](estimates/literature_targets.md) |
+| Alternative specifications | [District partitions](estimates/settings/district_settings.md) · [Commuting](estimates/settings/commuting_all.md) · [Fertility](estimates/nlsy_fertility.md) · [Housing](estimates/settings/housing_ek.md) |
 
-## Quick start
+For the baseline salary and staffing gaps, use the audited measures. The
+[calibration tables](../../julia/spatial_model/calibration/spatial_calibration.md)
+identify which estimates enter the fit and which are used for validation.
+
+## Acquisition — `fetch_data.py`
+
+[fetch_data.py](fetch_data.py) downloads source tables to `raw/`.
+Run the Python examples from `data/spatial/` unless indicated otherwise.
+On Linstat, use SLURM for parallel work and for jobs that could exceed 20
+minutes, including the full download.
+
+### Quick start
 
 ```bash
 # uv resolves the environment from pyproject.toml/uv.lock on first run
@@ -35,7 +44,7 @@ Expect the full download to take 30–90 minutes and roughly 5–15 GB on disk,
 most of it the CCD directory and F-33 panels. `--years 1990 2000 2010 2018`
 cuts that to a few minutes if you only want the benchmark cross-sections.
 
-## What it pulls
+### What it pulls
 
 | Source | What | Coverage | Key required |
 |---|---|---|---|
@@ -65,7 +74,7 @@ section below.
 `--urban-topics crdc_teachers` additionally pulls school-level CRDC teacher
 experience/certification (2011, 2013, 2015, 2017); it is not in the default set.
 
-## What it produces
+### What it produces
 
 ```
 data/spatial/
@@ -91,7 +100,7 @@ data/spatial/
 Parquet is the default because `_downloads/` already holds a verbatim text copy;
 pass `--format both` if you want CSV alongside it.
 
-## Notes on the sources
+### Notes on the sources
 
 - **Urban bulk CSVs.** For a full annual panel the script prefers the portal's
   one-file-per-endpoint bulk CSV over paging the API. `--no-bulk` forces paging;
@@ -131,15 +140,12 @@ pass `--format both` if you want CSV alongside it.
 
 ---
 
-# Moment construction — `data_estimate.py`
+## Moment construction — `data_estimate.py`
 
-Reads whatever `fetch_data.py` has left in `raw/` and turns it into the spatial
-moments that discipline `julia/spatial_model/spatial_continuous.jl`. Every
-headline number is a **within-commuting-zone gap**, enrollment-weighted across
-CZs, following the Option 1 interpretation argued in
-`notes/spatial_calibration_notes.md`: a *location* is a group of school
-districts inside one labor market, and location 2 is always the advantaged
-group, matching the model's `κ = [0.75, 0.9]`, `B = [0.0, 0.1]`.
+[data_estimate.py](data_estimate.py) groups school districts into two locations
+within each commuting zone (CZ). It computes location 2 minus location 1 within
+each CZ, then averages the gaps across CZs using enrollment weights. In the
+baseline, location 1 is the city and location 2 is the suburb.
 
 ```bash
 uv run data_estimate.py                       # base year 2018, locale split
@@ -151,7 +157,7 @@ uv run data_estimate.py --geo cbsa            # force the metro fallback
 One partition takes about 10 seconds; `--scheme all` takes about 70, almost all
 of it in the CZ-by-year loop over the two median splits.
 
-## Partitioning a CZ in two
+### Partitioning a CZ in two
 
 | `--scheme` | location 1 / location 2 | needs |
 |---|---|---|
@@ -165,7 +171,7 @@ A CZ is kept only when both groups clear 10% of its enrollment
 default, falling back to the CCD's CBSA code with a warning when
 `--sources czones` has not been run.
 
-## What it estimates
+### What it estimates
 
 - **Gaps** in the objects the model has: `M_2/M_1`, `H̃_T,l/M_l`, `κ_2/κ_1`
   (CWIFT-deflated), `Q_2/Q_1` (SEDA learning rates), per-pupil revenue by
@@ -203,7 +209,7 @@ number:
   reported gap keeps that published unit; the σ and σ_ν regressions work with
   the gain cumulated over the five grades, since `Q_l` is a level.
 
-## Output
+### Output
 
 ```
 data/spatial/estimates/
@@ -240,7 +246,51 @@ already the first item on the data-gap list — not a bug in the pipeline.
 
 ---
 
-# Ability moments — `nlsy_ability.py`
+### District bootstrap and audit — `district_bootstrap.py`, `district_audit.py`, `acs_earnings.py` (T3, T5)
+
+The 2018 district moments were rebuilt on the SSCC machines on 2026-09-29 and
+match the tracked `spatial_moments.json` exactly (68 non-trend estimates):
+
+```bash
+python3 fetch_data.py --sources urban seda edge czones acs \
+    --urban-topics ccd_directory ccd_finance saipe --years 2018 --seda-levels geodist_pool
+python3 data_estimate.py --scheme all --years 2018 --base-year 2018 --outdir <dir> --dump-panel
+set -a; source .env; set +a; python3 acs_earnings.py   # ACS 2014-18 earnings tables by school district
+python3 district_bootstrap.py                          # about 1 minute
+python3 district_audit.py                              # about 4 minutes
+```
+
+Keep `--outdir` away from `estimates/` for a 2018-only run: the trend estimates
+need the earlier years and would be overwritten. `district_bootstrap.py`
+resamples whole commuting zones (B = 1999, seed 20260929) for every targeted and
+validation gap and for the earnings alternatives; one resampling matrix is shared,
+so `estimates/district_bootstrap_draws.csv` holds joint draws. `district_audit.py`
+documents how the salary and FTE gaps are built and recomputes them under
+alternatives; its variant 28 (zero-coded wage bills filled, New York City as one
+district, K–12 FTE) is the salary target and FTE variant 11 (K–12 teachers per
+K–12 pupil) the FTE-per-pupil gap, validation since the exactly identified fit. `acs_earnings.py` adds the earnings tables and the binned
+earnings distributions (B20001, B20005) behind the pooled-median earnings gap (validation).
+Reports: `estimates/district_bootstrap.md`, `estimates/district_audit.md`.
+
+## Occupational block from ACS microdata — `acs_occupations.py` (T4, T7)
+
+```bash
+set -a; source .env; set +a
+python3 acs_occupations.py fetch     # Census API PUMS, cached in raw/acs_pums/ (~100 MB)
+python3 acs_occupations.py build     # about 6 minutes; --selftest, --check-bls-table
+```
+
+Rebuilds `data/LaborMarketData/wages_occ_shares_v2.xlsx` from Census PUMS microdata
+(ACS 2013 5-year file): every group count and wage-sample count matches exactly and
+the cell 90/10s to 0.2%, with occupation codes mapped Census → occ1990 → HHJK groups
+through the BLS/IPUMS table, the Census 2002→2010→2018 crosswalks and eleven inferred
+code departures, and with rules the workbook does not state (listed in the report).
+It adds mean hourly and log wages and schooling by occupation × gender (T4) and the
+same block on pooled ACS 1-year 2016–19 (T7), which `spatial_calibrate.jl` carries as
+`ACS_2016_19` and `spatial_first_stage.jl --t7 --write` refits
+(`estimates/first_stage_t7.md`). Report: `estimates/acs_occupations.md`.
+
+## Ability moments — `nlsy_ability.py`
 
 Reads the three NLSY tables that `fetch_data.py --sources nlsy` leaves in
 `raw/` and builds the data side of the ability block (Table 2, item T2a in
@@ -295,38 +345,12 @@ grid, it estimates ρz = 0.5766, s_z = 0.1956 and σϵ = 0.7861, matching the po
 within-occupation wage 90/10 of 3.7374. It also reports grid convergence,
 untargeted cell 90/10s and first-stage sensitivity refits.
 
-The rounded estimates are installed in `spatial_calibrate.jl`; the reference
-levels in `spatial_reference.toml` have been refrozen after retuning the starting
-teaching margin and CFR map. This is not a joint internal fit. Schooling inputs
-remain under T2, and full-equilibrium counterparts and consistency checks remain
-under T4/T6. See the [first-stage report](estimates/first_stage.md) and
-[calibration status and verification](../../julia/spatial_model/calibration/spatial_calibration.md).
-
-## District bootstrap and audit — `district_bootstrap.py`, `district_audit.py`, `acs_earnings.py` (T3, T5)
-
-The 2018 district moments were rebuilt on the SSCC machines on 2026-09-29 and
-match the tracked `spatial_moments.json` exactly (68 non-trend estimates):
-
-```bash
-python3 fetch_data.py --sources urban seda edge czones acs \
-    --urban-topics ccd_directory ccd_finance saipe --years 2018 --seda-levels geodist_pool
-python3 data_estimate.py --scheme all --years 2018 --base-year 2018 --outdir <dir> --dump-panel
-set -a; source .env; set +a; python3 acs_earnings.py   # ACS 2014-18 earnings tables by school district
-python3 district_bootstrap.py                          # about 1 minute
-python3 district_audit.py                              # about 4 minutes
-```
-
-Keep `--outdir` away from `estimates/` for a 2018-only run: the trend estimates
-need the earlier years and would be overwritten. `district_bootstrap.py`
-resamples whole commuting zones (B = 1999, seed 20260929) for every targeted and
-validation gap and for the earnings alternatives; one resampling matrix is shared,
-so `estimates/district_bootstrap_draws.csv` holds joint draws. `district_audit.py`
-documents how the salary and FTE gaps are built and recomputes them under
-alternatives; its variant 28 (zero-coded wage bills filled, New York City as one
-district, K–12 FTE) is the salary target and FTE variant 11 (K–12 teachers per
-K–12 pupil) the FTE-per-pupil gap, validation since the exactly identified fit. `acs_earnings.py` adds the earnings tables and the binned
-earnings distributions (B20001, B20005) behind the pooled-median earnings gap (validation).
-Reports: `estimates/district_bootstrap.md`, `estimates/district_audit.md`.
+The calibration uses rounded estimates from the [first-stage report](estimates/first_stage.md)
+in [spatial_calibrate.jl](../../julia/spatial_model/calibration/spatial_calibrate.jl).
+Regenerating the report leaves those inputs unchanged. The
+[baseline diagnostics](../../julia/spatial_model/calibration/runs/exact-polish-base/report.txt)
+check the first-stage moments again in equilibrium, with teaching selection, taxes
+and school quality determined by the model.
 
 ## NLSY extensions — `nlsy_extensions.py` (T6a, T3)
 
@@ -345,7 +369,10 @@ lagged-score controls. T3 measures city–suburb transitions between ages 12–1
 ## Fertility — `nlsy_fertility.py` (2026-10-18)
 
 ```bash
-sbatch julia/spatial_model/calibration/slurm/nlsy_fertility.sh --extract   # from the repository root
+# From the repository root on Linstat
+rdmount
+mkdir -p "$HOME/slurm_logs"
+sbatch --output="$HOME/slurm_logs/%x-%j.out" julia/spatial_model/calibration/slurm/nlsy_fertility.sh --extract
 ```
 
 The NLSY79 share of adults (both genders) who ever have a biological child: the largest
@@ -362,27 +389,9 @@ P(ever a child) falls by 2.4 pp per latent SD (SE 0.6; logit −0.150): women �
 These give the slope `pkid_z` of the ability-graded fertility experiment. Report:
 `estimates/nlsy_fertility_gradient.md`.
 
-## Occupational block from ACS microdata — `acs_occupations.py` (T4, T7)
+## Calibration experiments — `estimates/settings/`
 
-```bash
-set -a; source .env; set +a
-python3 acs_occupations.py fetch     # Census API PUMS, cached in raw/acs_pums/ (~100 MB)
-python3 acs_occupations.py build     # about 6 minutes; --selftest, --check-bls-table
-```
-
-Rebuilds `data/LaborMarketData/wages_occ_shares_v2.xlsx` from Census PUMS microdata
-(ACS 2013 5-year file): every group count and wage-sample count matches exactly and
-the cell 90/10s to 0.2%, with occupation codes mapped Census → occ1990 → HHJK groups
-through the BLS/IPUMS table, the Census 2002→2010→2018 crosswalks and eleven inferred
-code departures, and with rules the workbook does not state (listed in the report).
-It adds mean hourly and log wages and schooling by occupation × gender (T4) and the
-same block on pooled ACS 1-year 2016–19 (T7), which `spatial_calibrate.jl` carries as
-`ACS_2016_19` and `spatial_first_stage.jl --t7 --write` refits
-(`estimates/first_stage_t7.md`). Report: `estimates/acs_occupations.md`.
-
-## Calibration experiments (2026-10) — `estimates/settings/`
-
-Inputs for the experiments in the calibration log (§4, *Calibration experiments*). The
+Inputs for the [calibration experiments](../../julia/spatial_model/calibration/calibration_log.md#4-estimation-and-sensitivity). The
 analysis scripts write a `.md` report and a `.json` file to `estimates/settings/`; the two pull
 scripts (`acs_housing.py`, `crdc_teachers_staff.py`) write parquet files to `raw/`, and
 `crdc_teacher_allocation.py` writes only `settings/sealed/crdc_teacher_allocation.json`.
@@ -393,6 +402,7 @@ python3 district_settings.py          # audited district targets by partition (l
 set -a; source .env; set +a
 python3 acs_housing.py                # ACS 2014-18 housing-cost tables by school district (raw/)
 python3 housing_costs.py              # suburb-city housing-cost gaps, residence cost in model units
+python3 housing_ek.py fetch; python3 housing_ek.py build   # quality-adjusted suburb-city rent gap, CE housing shares by type
 python3 nlsy_composition.py           # NLSY79 city share and flows by own AFQT and own earnings
 python3 nlsy_teachers.py              # NLSY79 latent AFQT of K-12 teachers vs non-teachers
 python3 crdc_teachers_staff.py        # CRDC 2017-18 teacher counts by school (raw/)
@@ -405,38 +415,14 @@ CRDC); they were opened only after the specifications were chosen.
 
 ## Literature targets
 
-`estimates/literature_targets.md` documents the CFR, BFM and FOO numbers behind
-Table 3 (tables, pages, quotes) and the conversion of BFM's willingness to pay to
+The [literature report](estimates/literature_targets.md) documents the CFR, BFM and FOO numbers behind
+Tables 1 and 3 (tables, pages, quotes) and the conversion of BFM's willingness to pay to
 a consumption share.
 
 ## Internal calibration — `spatial_estimate.jl`, `spatial_diagnose.jl` (T6)
 
-From the repository root, on SLURM (`econ-grad` preempts the other partitions):
-
-```bash
-E=julia/spatial_model/calibration/estimation
-julia --project=$E julia/spatial_model/calibration/spatial_estimate.jl --calibrate-phi       # φ from schooling, after a solver or Table 2 change
-julia --project=$E julia/spatial_model/calibration/spatial_estimate.jl --freeze-reference    # C̄, h̄ at ϑ₀
-sbatch -c 48 julia/spatial_model/calibration/slurm/estimate.sh --run-dir julia/spatial_model/calibration/runs/<name> \
-       --n-samples 470 --n-local 47 --local-max-evals 150 --max-evals 8000     # TikTak
-sbatch julia/spatial_model/calibration/slurm/diagnose.sh --theta julia/spatial_model/calibration/runs/<name> \
-       --polish --jacobian --consistency --out julia/spatial_model/calibration/runs/<name>/polish   # LM polish and checks
-n=$(grep -vc '^#' julia/spatial_model/calibration/slurm/panel_cases.tsv)
-sbatch --array=1-$n%10 julia/spatial_model/calibration/slurm/panel.sh julia/spatial_model/calibration/runs/polish-noincome   # Table 5
-python3 julia/spatial_model/calibration/slurm/panel_summary.py                               # estimates/sensitivity_panel.md
-```
-
-`spatial_diagnose.jl` prints the moment table (validation moments starred), the
-validation and §4 consistency diagnostics and the standardized Jacobian at any ϑ
-(`--theta theta0`, a TikTak run directory, a `theta.toml`, or comma-separated
-values); `--grid Nz=9` re-solves on another grid. Both scripts take `--fix`,
-`--external`, `--measure`, `--target key=value`, `--target-se key=value`,
-`--activate key` and `--deactivate key`. TikTak's first local search runs alone
-before the parallel phase opens, so a run spends its first ~40 minutes on one
-worker; the Levenberg–Marquardt polish is the fast finisher. A requeued TikTak job
-resumes its journal only if the model files are unchanged (the problem id hashes
-them). The baseline is the exactly identified fit in
-`julia/spatial_model/calibration/runs/exact-polish-base/` (eight moments, eight parameters; the
-FTE-per-pupil gap is validation); the first, overidentified fit is in
-`julia/spatial_model/calibration/runs/polish-noincome/`. Both are described in the calibration
-log's §4.
+The [calibration run guide](../../julia/spatial_model/calibration/slurm/README.md)
+covers the Julia environment, fitting, diagnostics and sensitivity panels.
+The [original Table 5 report](estimates/sensitivity_panel.md) uses the earlier
+nine-target fit. The [September baseline](../../julia/spatial_model/calibration/runs/exact-polish-base/report.txt)
+uses eight targets and treats staffing as a validation outcome.

@@ -1,6 +1,8 @@
 # Factorial round 2026-10-19: scores
 
 64 of 64 combinations scored (/researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial). C commuting (split + S1), H housing cost, F fertility shock, S salary schedule, L licensure (BA floor), P peer effects. Every scored moment is untargeted. z = (model − data)/SE.
+<!-- NOTE: the absolute path above is the server location the table was scored from; relative to the repository root it is julia/spatial_model/calibration/runs/exp-factorial. -->
+
 
 ## All combinations, by S13
 

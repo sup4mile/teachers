@@ -94,3 +94,13 @@
 !/ccs-mech-20261102/
 !/ccs-mech-20261102/RESULTS.md
 !/ccs-mech-20261102/scores.md
+!/pam-20261118/
+!/pam-20261118/RESULTS.md
+!/pam-20261118/compare_table.md
+
+# Housing round (2026-12-10): the results, the counterfactual note and the score table cited in
+# spatial_calibration.md. Fits (exp-housing-ek/, exp-housing-ek-cf/) and working files stay local.
+!/housing-ek-20261210/
+!/housing-ek-20261210/RESULTS.md
+!/housing-ek-20261210/COUNTERFACTUAL.md
+!/housing-ek-20261210/scores.md

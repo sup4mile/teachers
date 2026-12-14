@@ -1,0 +1,38 @@
+test_housing.jl, groups base; 37 checks, 0 failed
+[ok] base  a    SG            sector off = pre-housing code, bit for bit (converged true, 15 iterations) true
+[ok] base  b    SG            aH = 0.178, R = (1.000000, 1.038154): max |Δ| vs B − μ aH log R 0.00e+00
+[ok] base  b    SG              stocks residual: clearing residual; iterations 15 vs 15 without 0.00e+00
+[ok] base  b    SG              aggregate housing share ΣRH/ΣY′ − aH                         0.00e+00
+[ok] base  c    SG            aH = 0.178, hmin = 0.0971: max |Δ| vs pres + hmin R C̄ and the amenity shift 0.00e+00
+[ok] base  c    SG              node budgets with the floor: max gap                         2.22e-16
+[ok] base  d    SG            fixed stocks, cold start: max |Δ log R| vs benchmark (18 iterations; benchmark 15) 1.82e-08
+[ok] base  d    SG              clearing residual max |log(H/stock)|; max |Δ| of the solution 1.42e-08; 7.82e-05
+[ok] base  d    SG            fixed stocks, rents × (1.25, 0.8): max |Δ log R| vs benchmark (19 iterations; benchmark 15) 6.57e-09
+[ok] base  d    SG              clearing residual max |log(H/stock)|; max |Δ| of the solution 7.87e-09; 5.15e-05
+[ok] base  d    SG            B₂ + 0.05: Δ log(R₂/R₁) given rents / fixed stocks / elastic [1.93, 2.69] 0.00000 / 0.11975 / 0.06284
+[ok] base  d    SG              Δ suburban share of adult residents, same order              0.06875 / 0.01788 / 0.04246
+[ok] base  d    SG              Δ log R by location, fixed stocks; elastic                   (-0.069429, 0.050323); (-0.041271, 0.021566)
+[ok] base  e    SG            fund, given rents: D; (ΣRH − D Σ base)/ΣRH (14 iterations)     0.273156; -9.33e-08
+[ok] base  e    SG              school budget max |t·base − wage bill|/wage bill; node budgets max gap 1.12e-06; 4.44e-16
+[ok] base  e    SG            fund + fixed stocks from rents × (0.8, 1.25), D = 0: max |Δ log R|, |ΔD| (22 iterations) 2.67e-07
+[ok] base  e    SG              D held fixed in a re-solve (rentfund = false at the solution's p): max |Δ| 1.25e-06
+[ok] base  e    SG              verify_solution flags D held at 0.9 D (fund residual), not the balanced solutions 8.57e-02
+[ok] base  f    timing        seconds (iterations): off / given rents / fixed stocks cold / fund 30 (15) / 10 (15) / 24 (18) / 17 (14)
+[ok] base  b    EK            aH = 0.258, ΔB + μ aH g: max |Δ| vs the baseline solution (15 iterations, 10 s) 1.52e-10
+[ok] base  d    EK            fixed stocks, cold start: max |Δ log R|; clearing residual (17 iterations, 15 s; benchmark 15) 7.36e-08; 8.25e-08
+[ok] base  d    EK            fixed stocks, rents × (1.25, 0.8): max |Δ log R|; clearing residual (18 iterations, 16 s; benchmark 15) 3.36e-08; 3.51e-08
+[ok] base  d    EK            B₂ + 0.05: Δ log(R₂/R₁) given rents / fixed stocks / elastic (1.93, 2.69) -0.00000 / 0.11539 / 0.06121
+[ok] base  d    EK              Δ suburban share of adult residents, same order; iterations (warm) 0.06666 / 0.02759 / 0.04619; 10 / 12 / 12
+[ok] base  d    EK              Δ log R by location, fixed stocks; elastic                   (-0.069572, 0.045817); (-0.040717, 0.020492)
+[ok] base  e    EK            fund, given rents: D; (ΣRH − D Σ base)/ΣRH (15 iterations, 13 s) 0.288824; -5.93e-08
+[ok] base  e    EK              school budget max |t·base − wage bill|/wage bill; node budgets max gap 2.54e-07; 4.44e-16
+[ok] base  e    EK              with the fund: rents/tax base without it; mean consumption with/without; suburban share with/without 0.2227; 1.3102; 0.5891 / 0.5930
+[ok] base  f    EK            housing share: aggregate (sample − quadrature); by pre-tax income tercile 0.2580 (0.00e+00); (0.258000, 0.258000, 0.258000)
+[ok] base  f    EK              suburb − city log gap in housing spending per adult: mean (sample); median 0.0032 (0.0032); 0.0074
+[ok] base  f    EK              rents; stocks; D (rents/tax base)                            (1.000000, 1.038154); (0.004221, 0.005942); 0.0000 (0.2227)
+[ok] base  f    SG            housing share: aggregate (sample − quadrature); by pre-tax income tercile 0.2658 (2.03e-06); (0.350317, 0.283564, 0.230897)
+[ok] base  f    SG              suburb − city log gap in housing spending per adult: mean (sample); median 0.0166 (0.0167); 0.0209
+[ok] base  f    SG              rents; stocks; D (rents/tax base)                            (1.000000, 1.038154); (0.004561, 0.006104); 0.0000 (0.2308)
+[ok] base  f    EK+fund       housing share: aggregate (sample − quadrature); by pre-tax income tercile 0.2580 (-5.55e-17); (0.258000, 0.258000, 0.258000)
+[ok] base  f    EK+fund         suburb − city log gap in housing spending per adult: mean (sample); median 0.0030 (0.0030); 0.0086
+[ok] base  f    EK+fund         rents; stocks; D (rents/tax base)                            (1.000000, 1.038154); (0.005584, 0.007734); 0.2888 (0.2888)

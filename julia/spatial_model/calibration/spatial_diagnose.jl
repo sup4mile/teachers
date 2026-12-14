@@ -59,6 +59,17 @@
 #                          `--fix psi_a=…`: A (the default) the students' mean ability; B `--external peer_total=1`
 #                          their total (number × geometric mean); C `--external peer_input=hc` the adult
 #                          residents' mean human capital (by residence under the split); D both switches, their total
+#                          Assortative assignment within a location (PAM, 2026-11-18; ../assignment/pam_core.jl,
+#                          runs/pam-20261118/LOG.md): `--external pam=1` with `--external ccs=1` (one teacher per
+#                          student, ccs_rho 1, no college) solves every point with `solve_ge_pam` at ϑ's ϱ, the copula
+#                          correlation of a student's rank in z and her teacher's rank in ln h_eff within the location;
+#                          `--fix varrho=x` holds it, `--free varrho` estimates it in [0, 1] (one of the two is required);
+#                          its moment is `--activate rho_pc` (the NLSY mother–child correlation, which PAM adds to the
+#                          targets as a validation row). Fix the grid pad (`--grid ccs_pad=…`), which must cover the
+#                          cells' rules (`pam_max_abs_x` in the report)
+#   --active-set           (2026-11-18) in --polish, a parameter at a bound whose step points out of the box is held
+#                          for that trial and the step re-solved without it (projected LM), instead of solving with
+#                          it and clipping; for an estimate at a bound (ϱ = 1). Off by default (the polish as before)
 # =============================================================================
 
 using Distributed
@@ -72,8 +83,9 @@ include(joinpath(HERE, "spatial_cli.jl"))
 const OPTS = parse_cli(ARGS, Dict{String,Any}(
         "workers" => default_workers(), "theta" => "theta0", "polish" => false, "max-iter" => 25,
         "jacobian" => false, "consistency" => false, "out" => nothing, "wtp-consumption" => nothing,
-        "reference" => nothing, "district" => nothing, "weight" => "diag", "floor-tol" => nothing);
-    flags   = ("polish", "jacobian", "consistency"),
+        "reference" => nothing, "district" => nothing, "weight" => "diag", "floor-tol" => nothing,
+        "active-set" => false);
+    flags   = ("polish", "jacobian", "consistency", "active-set"),
     ints    = ("workers", "max-iter"),
     floats  = ("wtp-consumption", "floor-tol"),
     strings = ("theta", "out", "reference", "district", "weight"),
@@ -133,9 +145,15 @@ parallel with `pmap` (`std_residuals`, which is defined on every worker and logs
 point that fails to solve, so that a zeroed Jacobian column or a failed start has its cause in the log).
 A step is kept only if it lowers Σr²; steps are clipped to the box. Stops when the relative
 improvement falls below `tol` or damping exceeds 1e8.
+`active_set` (2026-11-18, `--active-set`): for each damping factor, a free parameter that sits at a bound and whose step
+points out of the box is dropped from that trial's normal equations and the step re-solved without it, until no such
+parameter remains (a projected Levenberg–Marquardt step), so that the other parameters' step is not the one computed
+for an infeasible move of the parameter at the bound. Without it (the default) every step is solved with all the free
+parameters and then clipped, as before.
 """
 function polish(model::SpatialModel, targets, θ0, bounds; max_iter = 25, h = 1e-3, tol = 1e-6, io = stdout,
-                W = Matrix{Float64}(I, length(active_targets(targets)), length(active_targets(targets))))
+                W = Matrix{Float64}(I, length(active_targets(targets)), length(active_targets(targets))),
+                active_set::Bool = false)
     act   = active_targets(targets)
     lo    = first.(bounds); hi = last.(bounds)
     width = hi .- lo
@@ -163,7 +181,20 @@ function polish(model::SpatialModel, targets, θ0, bounds; max_iter = 25, h = 1e
         D     = Diagonal(max.(diag(A), 1e-12))
         μs    = μ .* [0.1, 1.0, 10.0, 100.0]
         cands = map(μs) do m
-            Δ = -((A + m * D) \ g)
+            if active_set                    # 2026-11-18: hold the parameters at a bound whose step points outward
+                keep = trues(length(free))
+                Δ = zeros(length(free))
+                while true
+                    k = findall(keep)
+                    Δ .= 0.0
+                    Δ[k] = -((A[k, k] + m * D[k, k]) \ g[k])
+                    out = [i for i in k if (θ[free[i]] ≤ lo[free[i]] && Δ[i] < 0) || (θ[free[i]] ≥ hi[free[i]] && Δ[i] > 0)]
+                    (isempty(out) || length(out) == length(k)) && break
+                    keep[out] .= false
+                end
+            else
+                Δ = -((A + m * D) \ g)
+            end
             x = copy(θ)
             x[free] .+= Δ .* width[free]
             clamp.(x, lo, hi)
@@ -294,15 +325,18 @@ end
 
 function run_diagnose(opts)
     ref = frozen_reference(something(opts["reference"], REFERENCE_FILE), SOLVER)
-    (; base, meas, targets, active, bounds, W, floor_tol) = problem_setup(opts, ref)
+    (; base, meas, targets, active, bounds, W, floor_tol, pam) = problem_setup(opts, ref; pam_ok = true)
     weighted = opts["weight"] == "corr"
     grid   = NamedTuple(k => (k in (:Nz, :nϵT, :nXO, :maxit, :hh_maxit) ? Int(v) : v) for (k, v) in opts["grid"])
     solver = merge(SOLVER, grid)
-    model  = SpatialModel(base, [t.key for t in active]; meas, solver, floor_tol)
+    model  = SpatialModel(base, [t.key for t in active]; meas, solver, floor_tol, pam)
     θ = read_theta(opts["theta"])
     for (name, v) in opts["fix"]
         θ[theta_index(name)] = v
     end
+    # 2026-11-18: a start ϑ from a PAM fit carries ϱ ≠ 0, which only the PAM model reads (problem_setup checks the options)
+    (pam || iszero(θ[theta_index(:ϱ)])) ||
+        error("the start ϑ has ϱ = $(θ[theta_index(:ϱ)]) (a PAM fit): add --external pam=1 with --fix/--free varrho, or --fix varrho=0")
     external_start!(θ, bounds, base)       # a freed s_z, σ_ϵ or θ_ν at its off value 0 starts at the external block's value
     out = opts["out"]
     out === nothing || mkpath(out)
@@ -314,7 +348,7 @@ function run_diagnose(opts)
                      "\n  measurement: ", meas, "\n  solver: ", solver, "\n  workers: ", nworkers()))
 
     if opts["polish"]
-        t = @elapsed pr = polish(model, targets, θ, bounds; max_iter = opts["max-iter"], W)
+        t = @elapsed pr = polish(model, targets, θ, bounds; max_iter = opts["max-iter"], W, active_set = opts["active-set"])
         θ = pr.θ
         tee(o -> @printf(o, "\npolish: %d iterations, %.1f minutes, criterion %.6g\n", pr.iters, t / 60, pr.f))
     end

@@ -28,7 +28,9 @@ const ALIASES = Dict("logkappa" => "logκ̃", "dkappa" => "δκ", "dB" => "ΔB",
                      # 2026-10-18: the fertility shock, P(child) (Params `pkid`; an external input, 1 = off)
                      "p_kid" => "pkid",
                      # 2026-10-18b: its ability gradient, the logit slope per SD of log z (Params `pkid_z`; 0 = off)
-                     "p_kid_z" => "pkid_z")
+                     "p_kid_z" => "pkid_z",
+                     # 2026-11-18: the copula correlation ϱ of assortative teacher assignment (ϑ's 29th entry; --external pam=1)
+                     "varrho" => "ϱ", "rho_pam" => "ϱ")
 
 "`name=value` → Symbol => value; the value is a Float64 when it parses as one, else a Symbol."
 function parse_assignment(s)
@@ -191,14 +193,29 @@ external `--external theta_nu` while nonzero; a freed θ_ν starts at the extern
 round 2026-10-16 are off by default: `--external lyT_fixed=x` (a `Params` field: every teacher node's income-graded taste
 is graded at ln ŷ = x, inert while By = 0) and `--measure cfr_rho=ρ` (a `Measurement` field, 0 < ρ ≤ 1: the CFR
 bridge's SD of teacher effectiveness is sd(log h_eff)/ρ); each is an error under the other option. Under constant class
-size (`--external ccs=1`, 2026-10-26) a `ccs_rho` other than `cfr_rho` prints a warning. `floor_tol` is the largest
+size (`--external ccs=1`, 2026-10-26) a `ccs_rho` other than `cfr_rho` prints a warning. Assortative assignment within a
+location (PAM, 2026-11-18; ../assignment/pam_core.jl) is the switch `--external pam=1`, read here and returned as `pam`
+(it is not a `Params` field): it needs `ccs=1` with one teacher per student (`ccs_draws` 1), `ccs_rho` 1 and no college,
+and the caller must support it (`pam_ok`, so far spatial_diagnose.jl alone: a script that would drop the switch errors
+instead of solving the random-assignment model). Its parameter is ϑ's ϱ (`--fix varrho=…` or `--free varrho`, bounded to
+[0, 1]); under PAM one of the two is required (a start ϑ that lacks ϱ, or a polish's clamp to the off box, would
+otherwise put it at 0, random assignment), and without PAM ϱ may be fixed only at 0. With PAM on, or with `--activate
+rho_pc`, the NLSY mother–child correlation joins the targets (`RHO_PC_TARGET`, inactive until activated). The housing sector
+(2026-12-10, model §7b: `--external aH=… hmin=… rent_gap=… rentfund=1`, `external_params`) adds its validation rows
+(`HOUSING_TARGETS`, inactive) and must take the benchmark rents as given (`hsupply` = rents); `hdiv` needs `rentfund`. `floor_tol` is the largest
 population share
 allowed at the consumption floor, `--floor-tol` (default `FLOOR_MASS_TOL`), which the caller
 hands to `SpatialModel`. With `--district`, the payroll-per-pupil validation target is the
 sum of the scheme's salary and FTE-per-pupil gaps, with their bootstrap correlation.
 """
-function problem_setup(opts, ref)
-    for (name, _) in opts["external"]
+function problem_setup(opts, ref; pam_ok::Bool = false)
+    # 2026-11-18: the PAM switch is read here and removed from the external block (it is not a Params field)
+    ext = [kv for kv in opts["external"] if first(kv) !== :pam]
+    pam_in = [last(kv) for kv in opts["external"] if first(kv) === :pam]
+    pam = !isempty(pam_in) && parse_flag(last(pam_in), "pam")
+    (pam && !pam_ok) &&
+        error("--external pam=1 (assortative assignment, 2026-11-18) is supported by spatial_diagnose.jl only; this script would solve random assignment")
+    for (name, _) in ext
         # s_z is also an external input: its value holds while ϑ's s_z entry is 0 (M3)
         name in THETA_NAMES && name !== :s_z && error("--external $name: $name is in ϑ; hold it with --fix $name=… instead")
         # the Params fields that theta_to_params sets from ϑ (M3): an external value would be silently overwritten
@@ -209,7 +226,19 @@ function problem_setup(opts, ref)
     for (name, _) in opts["measure"]
         name === :lyT_fixed && error("--measure lyT_fixed: it is a model switch (Params); use --external lyT_fixed=…")
     end
-    base    = calibration_base(ref; opts["external"]...)
+    base    = calibration_base(ref; ext...)
+    if pam                                       # 2026-11-18: the model of `solve_ge_pam` (`pam_check`)
+        base.ccs || error("--external pam=1 extends constant class size: add --external ccs=1")
+        base.ccs_draws == 1 || error("--external pam=1 needs one teacher per student (--external ccs_draws=1), got $(base.ccs_draws)")
+        base.ccs_rho == 1.0 || error("--external pam=1 needs ccs_rho = 1 (no CFR noise in the draw), got $(base.ccs_rho)")
+        base.college && error("--external pam=1 is not implemented with college")
+    end
+    # 2026-12-10, the housing sector (model §7b): the benchmark takes the rents as given (the stocks are the residual), and a
+    # dividend needs the fund that pays it (under the fund `hdiv` is only the start of D, which the GE solves)
+    (housing_on(base) && base.hsupply !== :rents) &&
+        error("--external hsupply=$(base.hsupply): the calibration takes the benchmark rents as given (hsupply = rents) and the stocks as the residual; fixed stocks or a supply curve are for counterfactuals (`housing_stock_params`)")
+    (!base.rentfund && !iszero(base.hdiv)) &&
+        error("--external hdiv=$(base.hdiv) without --external rentfund=1: a dividend that no fund pays")
     meas    = calibration_measurement(; opts["measure"]...)
     # round 2026-10-16: catch a bad diagnostic switch here, not in the first solve (a search would record every point as failed)
     (0 < meas.cfr_rho ≤ 1) ||
@@ -222,6 +251,10 @@ function problem_setup(opts, ref)
                 base.ccs_rho, meas.cfr_rho)
     targets = default_targets()
     opts["wtp-consumption"] === nothing || (targets = with_wtp_target(targets, opts["wtp-consumption"]))
+    # 2026-11-18: the mother–child correlation, ϱ's moment, as a (validation) target under PAM or when activated
+    (pam || "rho_pc" in get(opts, "activate", ())) && push!(targets, RHO_PC_TARGET)
+    # 2026-12-10: the housing sector's validation rows (shares, spending gap), only with the sector on
+    housing_on(base) && append!(targets, HOUSING_TARGETS)
     scheme  = get(opts, "district", nothing)
     if scheme !== nothing
         tab = TOML.parsefile(DISTRICT_SETTINGS)[scheme]
@@ -303,11 +336,22 @@ function problem_setup(opts, ref)
         θ0[j] = v
     end
     external_start!(θ0, bounds, base)
+    # 2026-11-18: ϱ, the PAM copula correlation, is read only under PAM, where it must be fixed or freed explicitly
+    jϱ = theta_index(:ϱ)
+    ϱ_freed = bounds[jϱ][1] < bounds[jϱ][2]
+    ϱ_fixed = any(get(THETA_SYNONYMS, Symbol(get(ALIASES, string(n), string(n))), Symbol(get(ALIASES, string(n), string(n)))) === :ϱ
+                  for (n, _) in opts["fix"])
+    if pam
+        (ϱ_freed || ϱ_fixed) || error("--external pam=1: fix the copula correlation (--fix varrho=…) or free it (--free varrho)")
+    else
+        (ϱ_freed || !iszero(θ0[jϱ])) &&
+            error("--free/--fix varrho: ϱ is the copula correlation of assortative assignment; add --external pam=1 (without it only --fix varrho=0)")
+    end
     weight = get(opts, "weight", "diag")
     weight in ("diag", "corr") || error("--weight must be diag or corr, got $weight")
     corr = weight == "corr" ? load_target_corr(DISTRICT_SETTINGS, something(scheme, "locale")) : nothing
     W    = target_whitener(active, corr)
     floor_tol = something(get(opts, "floor-tol", nothing), FLOOR_MASS_TOL)
     floor_tol ≥ 0 || error("--floor-tol must be nonnegative, got $floor_tol")
-    return (; base, meas, targets, active, bounds, θ0, W, floor_tol)
+    return (; base, meas, targets, active, bounds, θ0, W, floor_tol, pam)
 end

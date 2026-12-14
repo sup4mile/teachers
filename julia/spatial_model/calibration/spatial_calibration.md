@@ -2,6 +2,8 @@
 
 The baseline is the exactly identified September 29, 2026 calibration in [`runs/exact-polish-base/`](runs/exact-polish-base/). It matches eight targeted moments and passes numerical and local-identification checks, but falls short on household income sorting, teacher allocation and several teacher labor-market outcomes. Subsequent experiments improve teacher schooling and pay without resolving the spatial sorting failures; none has replaced the baseline.
 
+[Overview](README.md) · [Targets](#table-3-internal-calibration) · [Validation](#table-4-untargeted-validation) · [Experiments](#additional-mechanisms) · [Saved results](runs/README.md)
+
 ## Baseline strategy
 
 The [model](../spatial_continuous.jl) ([writeup](../../../notes/spatial_teachers_model_eps0.md)) represents a city and suburb within a commuting zone (CZ). Spatial gaps are enrollment-weighted within-CZ contrasts, suburb minus city, in logs unless stated otherwise. District inputs are from 2018, SEDA outcomes pool 2009–19, and occupations and teaching shares use ACS 2009–13.
@@ -76,6 +78,8 @@ Teacher selection and labor-market outcomes also remain weak. Teacher/non-teache
 **Sensitivity.** The class-size, exposure, location-taste and WTP cases have been rerun at the exactly identified baseline and change no validation conclusion; the rest of the panel and the ACS 2016–19 refit have not. [Table 5 details](calibration_log.md#table-5-sensitivity-panel).
 
 ## Additional mechanisms
+
+[Leading combinations](#untargeted-fit-of-the-leading-combinations) · [Peer effects](#peer-effect-strength-and-specification) · [Class size](#constant-class-size-with-random-teacher-assignment) · [Teacher assignment](#assortative-assignment-of-teachers-within-a-location) · [Housing markets](#housing-sector-with-rents-and-stocks)
 
 The accepted scope for extensions comprises commuting, local housing costs, fertility/parenthood shocks, education-based teacher salary schedules, teacher education and licensure requirements, and peer effects. These mechanisms remain experimental additions to the baseline. Their implementation and magnitude require independent empirical or institutional support; improved fit alone is insufficient.
 
@@ -191,3 +195,88 @@ With yearly draws, CCS is nearly neutral and additive: it costs 18–34 S13 poin
 **Conclusion.** The baseline remains the September efficient fit. One-teacher CCS cannot be reconciled with the NLSY first stage under the CFR/χ bridge, with or without the eligible mechanisms. $K_d=12$ is the variant consistent with it, at 32 S13 points over the baseline, and it preserves the factorial's ranking (best HS/HSP, 383 against 364). No CCS version helps with sorting; which, if any, to carry forward is open.
 
 Sources: comparison tables for [November 1](runs/ccs-simple-20261101/compare_table.md) and [October 26](runs/ccs-20261026/refit_table.md), the November 2 [results](runs/ccs-mech-20261102/RESULTS.md) and [scores](runs/ccs-mech-20261102/scores.md), and the calibration log ([October 26](calibration_log.md#constant-class-size-and-random-teacher-assignment-2026-10-26), [November 1](calibration_log.md#simple-constant-class-size-baseline-and-the-θk_d-comparison-2026-11-01), [November 2](calibration_log.md#ccs-with-the-six-eligible-mechanisms-2026-11-02)).
+
+### Assortative assignment of teachers within a location
+
+The simple CCS model gives each student one teacher at random. This extension links a student's ability rank within her location to her teacher's rank in effective human capital there, through a Gaussian copula with correlation ϱ: ϱ = 0 is random assignment and ϱ = 1 is positive assortative matching (PAM). Classes stay equal-sized. The switch is `--external pam=1`, off by default and then bit-for-bit inert; the solver is [`assignment/pam_core.jl`](../assignment/pam_core.jl).
+
+**Refit at the first-stage ability dispersion.** The eight baseline parameters are refitted exactly to the eight targets at each ϱ, so every outcome shown is untargeted.
+
+| Fit | β | γ | Mother–child corr. (z) | Wage slope (z) | Teacher premium, men | Log earnings gap (z) | Sorting / allocation / pay / first stage (Σz²) | S13 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Data |  |  | 0.577 | 0.213 | +0.056 | 0.112 |  | — |
+| Baseline (efficient class sizes) | 0.228 | 0.619 | 0.576 (−0.0) | 0.214 (+0.1) | −0.719 | −0.010 (−7.3) | 379.2 / 23.2 / 446.0 / 15.7 | 864.1 |
+| Random assignment (ϱ = 0) | 0.211 | 0.569 | 0.298 (−19.9) | 0.258 (+5.9) | −0.859 | −0.012 (−7.4) | 393.0 / 15.7 / 619.5 / 444.6 | 1472.8 |
+| Partly assortative (ϱ = 0.5) | 0.197 | 0.528 | 0.437 (−10.0) | 0.324 (+14.4) | −1.003 | −0.015 (−7.5) | 405.1 / 11.5 / 826.0 / 317.6 | 1560.3 |
+| PAM (ϱ = 1) | 0.187 | 0.501 | 0.565 (−0.9) | 0.378 (+21.5) | −1.119 | −0.016 (−7.6) | 412.5 / 9.4 / 1012.1 / 472.9 | 1906.9 |
+
+**Refit with ability dispersion re-estimated.** $s_z$ and $\sigma_\epsilon$ are also freed, with the wage slope and the pooled 90/10 as two more targets. The wage slope is then fitted, so rows are compared on S13 without the first-stage block.
+
+| Fit | $s_z$ | SD of log earnings from ability / from the teacher draw | Mother–child corr. (z) | Log earnings gap (z) | S13 without first stage |
+| --- | --- | --- | --- | --- | --- |
+| Data |  |  | 0.577 | 0.112 | — |
+| Baseline (efficient class sizes) | 0.196 | 0.213 / — | 0.576 (−0.0) | −0.010 (−7.3) | 848.5 |
+| Random assignment (ϱ = 0) | 0.125 | 0.136 / 0.163 | 0.298 (−19.9) | −0.011 (−7.3) | 913.9 |
+| Partly assortative (ϱ = 0.5) | 0.073 | 0.079 / 0.163 | 0.437 (−10.0) | −0.011 (−7.3) | 914.9 |
+| PAM (ϱ = 1) | 0.050 (bound) | 0.054 / 0.159 | 0.565 (−0.8) | −0.011 (−7.3) | 916.8 |
+
+The log earnings gap is the suburb-minus-city gap in median full-time year-round earnings (Table 4). Rows use ψ = 0 and $N_z=5$. The last row sits at the lower bound of $s_z$ and is not an exact fit (largest residual 0.08 SEs).
+
+**What goes wrong.**
+
+1. **Repairing the mother–child correlation breaks the wage side.** Under PAM a student's teacher follows her ability, which is inherited, so the correlation rises from 0.298 to 0.565. But ability is then rewarded twice: the wage slope overshoots by 21.5 SEs, the teacher premia fall further below the data, and the pay block grows from 620 to 1,012. S13 is lowest at random assignment.
+2. **Re-estimating $s_z$ removes that cost only by removing ability's own role.** Matching the wage slope under PAM takes $s_z$ to its lower bound of 0.05. The CFR target fixes the draw's contribution to the SD of log earnings near 0.16, while ability's own falls to 0.05, so ability mostly ranks students for assignment. The rest of the fit is then the same at every ϱ, 65 to 68 points behind the baseline.
+3. **The targets do not identify ϱ.** With ϱ free and the mother–child correlation as a ninth target, the estimate is the corner ϱ = 1. That follows from the first stage, which sets $\rho_z$ to the same correlation: the model's correlation cannot pass about $\rho_z$ and reaches it only under PAM. At $\rho_z$ = 0.65 and 0.75 it is matched exactly at ϱ = 0.79 and 0.53, so the correlation pins a curve in $(\rho_z, ϱ)$. Adding the wage slope as a tenth target sends ϱ to 0 and β to 0.03, which shuts the teacher draw down and misses the CFR effect by 2.9 SEs.
+4. **No sorting.** The children's ability gap between locations moves from −0.005 to −0.009 SD, and every sorting outcome moves slightly away from the data.
+
+**Conclusion.** The baseline is unchanged and PAM is not adopted. With one teacher the draw carries two thirds of the score variance, so its assignment rule decides the first stage. Estimating ϱ needs $\rho_z$, $s_z$ and ϱ estimated together on a moment that separates inherited ability from the assigned teacher (the within-district correlation of teacher value added with prior achievement, or the sibling correlation), and probably more than one teacher per student.
+
+Sources: [results](runs/pam-20261118/RESULTS.md) and [comparison tables](runs/pam-20261118/compare_table.md) of the November 18 round, and the [calibration log](calibration_log.md#assortative-assignment-of-teachers-within-a-location-2026-11-18).
+
+### Housing sector with rents and stocks
+
+The housing-cost mechanism above is a fixed suburban access charge. This extension replaces it with a housing market after Eckert and Kleineberg (2024). Residents of location $r$ rent housing at $R_r$ per unit. Preferences are Cobb–Douglas with housing share $a_H$, the paper's form, or Stone–Geary with a subsistence quantity $h_{min}$ on top. Rents enter the residence choice in two places: the amenity becomes $B_r-\mu a_H\log R_r$, and living in $r$ costs $R_r h_{min}\bar C$. Rents go to absentee owners or, as in the paper, to a fund that pays every adult a dividend $D$ in proportion to earnings. In calibration the rents are data and the housing stocks are residuals; counterfactuals hold the stocks fixed or let them respond to rents with an elasticity. The sector is off by default and then bit-for-bit inert. Code and tests: [`housing/`](../housing/README.md).
+
+**Inputs.** The quality-adjusted rent gap is $\log(R_{suburb}/R_{city})=0.037$ (SE 0.014), from renters' gross rents within bedroom cells, adjusted for structure type and age; it is one third of the 0.114 gap in housing spending. The housing share is 0.258 (CE 2018). The Stone–Geary cases use $a_H=0.178$ and a floor worth 0.097 of the mean outlay. [Sources](../../../data/spatial/estimates/settings/housing_ek.md).
+
+**Refits.** The eight baseline parameters are refitted exactly to the eight targets at $N_z=9$, so every outcome shown is untargeted. The schedule rows add the salary schedule of HS without its access charge.
+
+| Fit | Rent gap | S13 | Sorting / allocation / pay / first stage (Σz²) | SI | Teacher premium, men | Teacher/non-teacher schooling | Housing share by income tercile | Housing spending gap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Data | 0.037 | — |  | 1 | +0.056 | 1.176 | 0.316, 0.272, 0.233 | 0.114 |
+| Baseline |  | 864.13 | 379.1 / 23.3 / 446.1 / 15.7 | −0.06 | −0.719 | 0.761 |  |  |
+| Cobb–Douglas | 0.037 | 864.18 | 379.2 / 23.3 / 446.1 / 15.7 | −0.06 | −0.719 | 0.761 | 0.258, 0.258, 0.258 | 0.010 |
+| Stone–Geary | 0.037 | 572.56 | 361.6 / 19.6 / 164.1 / 27.3 | −0.02 | −0.430 | 0.900 | 0.337, 0.274, 0.226 | 0.020 |
+| Stone–Geary | 0.114 | 567.36 | 372.7 / 3.3 / 164.3 / 27.1 | −0.01 | −0.430 | 0.900 | 0.337, 0.274, 0.226 | 0.050 |
+| Schedule alone |  | 442.45 | 350.4 / 46.7 / 24.5 / 20.8 | −0.02 | −0.151 | 1.204 |  |  |
+| HS (schedule and access charge) |  | 364.11 | 297.0 / 22.2 / 24.1 / 20.8 | +0.10 | −0.149 | 1.203 |  |  |
+| Cobb–Douglas, schedule | 0.037 | 442.56 | 350.5 / 46.7 / 24.5 / 20.8 | −0.02 | −0.151 | 1.204 | 0.258, 0.258, 0.258 | 0.012 |
+| Stone–Geary, schedule | 0.037 | 419.32 | 336.0 / 38.3 / 21.2 / 23.9 | +0.01 | −0.130 | 1.196 | 0.334, 0.274, 0.226 | 0.023 |
+| Stone–Geary, schedule | 0.114 | 388.73 | 318.2 / 25.6 / 21.1 / 23.8 | +0.05 | −0.130 | 1.196 | 0.333, 0.274, 0.226 | 0.054 |
+
+Rows with a rent gap pay rents into the fund. SI is the income-sorting index. The housing spending gap is the suburb-minus-city log gap in median housing spending per adult. The rent gap of 0.114 reads the whole spending gap as a price gap.
+
+**What the sector does.**
+
+1. **With Cobb–Douglas preferences the sector leaves the fit unchanged.** At given rents the rent term is a location constant, and the amenity gap absorbs it one for one: ΔB moves from 0.066 to 0.076 and no moment changes. With absentee owners the model reproduces the baseline to nine digits. The rent gap and the amenity gap are not separately identified.
+2. **The fund changes the scale of the economy, not the fit.** The dividend is 0.29 per unit of earnings. Being proportional to earnings, it also raises the return to investing in them, so goods investment rises from 0.078 to 0.101 of earnings (data: 0.079). Re-deriving the goods share η for that return restores 0.079 and lowers S13 to 805; the same η without housing gives 805 as well.
+3. **The subsistence floor improves teacher pay.** The floor weighs most on low earners, so holding the teacher share requires higher teacher pay. Relative teacher schooling rises from 0.76 to 0.90, the teacher premia by about 0.3, and the pay block falls from 446 to 164. The market gender gap widens from 0.30 to 0.35. With the salary schedule, which already repairs teacher pay, the floor adds 23 points.
+4. **A rent gap acts through the floor, as a suburban access charge.** At the measured gap the charge is small. At 0.114 and with the schedule, S13 is 389 and SI +0.05, against 364 and +0.10 for HS: the rent gap reproduces about 60% of the access charge's gain in the sorting block and 86% in the allocation block.
+5. **Sorting remains unresolved.** SI is at most 0.06 in every case. The housing spending gap is 0.01 to 0.05 against 0.114 in the data: with weak income sorting, suburban households spend little more on housing than city households. The floor does reproduce the fall of the housing share with income.
+
+**Counterfactual: a 10% suburban teacher-pay raise.** The raise is financed by the suburb's tax and solved at given rents, with fixed housing stocks, and with stocks that respond to rents with elasticities of 1.93 (city) and 2.69 (suburb). Outcomes are steady states.
+
+| Outcome | Cobb–Douglas: benchmark | Given rents | Fixed stocks | Elastic stocks | Stone–Geary: benchmark | Given rents | Fixed stocks | Elastic stocks |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Change in log relative rent, suburb/city |  | 0 | +0.011 | +0.003 |  | 0 | −0.005 | −0.005 |
+| Suburban share of adults | 0.593 | 0.580 | 0.576 | 0.579 | 0.593 | 0.572 | 0.573 | 0.574 |
+| Teacher FTE per pupil gap | 0.023 | 0.221 | 0.220 | 0.221 | 0.021 | 0.303 | 0.306 | 0.304 |
+| SEDA score-level gap (SD) | 0.061 | 0.670 | 0.669 | 0.670 | 0.057 | 0.891 | 0.897 | 0.893 |
+| Median earnings gap | −0.010 | 0.091 | 0.091 | 0.091 | −0.005 | 0.141 | 0.142 | 0.141 |
+| City-share gradient by parental income | +0.011 | −0.084 | −0.085 | −0.084 | +0.006 | −0.137 | −0.137 | −0.136 |
+
+The raise draws more and better teachers to suburban schools, and over generations the suburb's residents earn more. It also raises the suburb's tax rate, which pushes residents out: the suburban share falls by 1.3 to 2.1 points. Housing supply matters little for any school or sorting outcome. With fixed stocks both rents rise 6–8% because incomes rise, while the relative rent moves by about 0.01 or less. The sector matters more for a pure demand shift: of the inflow that a higher suburban amenity produces at given rents, fixed stocks leave 41% (27% with the floor).
+
+**Conclusion.** The baseline is unchanged and the sector is off by default. A housing market with rents taken from the data does not generate the missing sorting: Cobb–Douglas housing is absorbed by the amenity gap, and the floor helps through teacher pay, not through residence. The measured rent gap is too small to act as the access charge that HS needs. Not built: school finance from a tax on rents, housing shares by education and parenthood, and a lump-sum payout of rents.
+
+Sources: [results](runs/housing-ek-20261210/RESULTS.md), [scores](runs/housing-ek-20261210/scores.md) and [counterfactual](runs/housing-ek-20261210/COUNTERFACTUAL.md) of the December 10 round, and the [calibration log](calibration_log.md#housing-sector-after-eckert-and-kleineberg-2026-12-10).

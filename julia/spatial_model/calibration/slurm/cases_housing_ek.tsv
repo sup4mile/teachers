@@ -1,0 +1,18 @@
+# Housing calibration round 2026-12-10 (runs/housing-ek-20261210/LOG.md, "Calibration"): exact refits of the eight baseline
+# parameters on the eight targets at Nz = 9 (slurm/panel.sh, PANEL_MAX_ITER=60, CODE=runs/_code/housing-r1), from exp-factorial/none
+# (the schedule cases ...S: from exp-factorial/HS, r_p fixed at 0). rent_gap g = log(R_suburb/R_city): 0.037444 central, 0.005668
+# its lower end, 0.11374 the median housing-cost gap read as a price gap (housing_ek_targets.toml). hmin (Stone–Geary floor,
+# units of C̄ at R = 1) is set so that floor spending over the mean outlay is 0.0971 at the fit (rescaled and re-polished).
+# NOTE: the --theta start points below are absolute paths on the server the round ran on (kept as run); they are
+# julia/spatial_model/calibration/runs/exp-factorial/{none,HS} relative to the repository root.
+ek_abs	--grid Nz=9 --floor-tol 1e-5 --external aH=0.258 --external rent_gap=0.037444 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+ek	--grid Nz=9 --floor-tol 1e-5 --external aH=0.258 --external rent_gap=0.037444 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+ek_g006	--grid Nz=9 --floor-tol 1e-5 --external aH=0.258 --external rent_gap=0.005668 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+ek_g114	--grid Nz=9 --floor-tol 1e-5 --external aH=0.258 --external rent_gap=0.11374 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+ek_a35	--grid Nz=9 --floor-tol 1e-5 --external aH=0.35 --external rent_gap=0.037444 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+sg_abs	--grid Nz=9 --floor-tol 1e-5 --external aH=0.178 --external hmin=0.0884 --external rent_gap=0.037444 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+sg	--grid Nz=9 --floor-tol 1e-5 --external aH=0.178 --external hmin=0.1137 --external rent_gap=0.037444 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+sg_g114	--grid Nz=9 --floor-tol 1e-5 --external aH=0.178 --external hmin=0.1085 --external rent_gap=0.11374 --external rentfund=1 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/none
+ekS	--grid Nz=9 --floor-tol 1e-5 --external aH=0.258 --external rent_gap=0.037444 --external rentfund=1 --external schedT=1.74 --fix r_p=0 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/HS
+sgS	--grid Nz=9 --floor-tol 1e-5 --external aH=0.178 --external hmin=0.1296 --external rent_gap=0.037444 --external rentfund=1 --external schedT=1.74 --fix r_p=0 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/HS
+sgS_g114	--grid Nz=9 --floor-tol 1e-5 --external aH=0.178 --external hmin=0.1237 --external rent_gap=0.11374 --external rentfund=1 --external schedT=1.74 --fix r_p=0 --theta /researchdrive/corbae/sscc/ryan_macro/teachers/julia/spatial_model/calibration/runs/exp-factorial/HS
